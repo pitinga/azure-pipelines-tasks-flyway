@@ -67,8 +67,8 @@ test('Main branch and Node24 remain the only CI publication source',()=>{
   assert.doesNotMatch(wf,/refs\/heads\/master|branches: \[master\]|^\s+- master$/m);
  }
  const build=fs.readFileSync(path.join(root,'.github/workflows/build-vsix.yml'),'utf8');
- assert.match(build,/push:\n\s+branches:\n\s+- main/);
- assert.match(build,/pull_request:\n\s+branches:\n\s+- main/);
+ assert.match(build,/push:\r?\n\s+branches:\r?\n\s+- main/);
+ assert.match(build,/pull_request:\r?\n\s+branches:\r?\n\s+- main/);
  const release=fs.readFileSync(path.join(root,'.github/workflows/github-release.yml'),'utf8');
  assert.match(release,/head_branch == 'main'/);
  const publish=fs.readFileSync(path.join(root,'.github/workflows/publish-marketplace.yml'),'utf8');

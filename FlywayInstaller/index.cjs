@@ -87,9 +87,9 @@ async function metadata(url,allowMissing=false){
  for await(const chunk of response){size+=chunk.length;if(size>4*1024*1024)throw Error('Flyway metadata too large');chunks.push(chunk);}
  return Buffer.concat(chunks).toString('utf8');
 }
-async function officialChecksum(version,edition,url){
+async function officialChecksum(version,edition,url,getMetadata=metadata){
  if(edition==='community'&&new URL(url).hostname==='github.com'){
-  const release=JSON.parse(await metadata('https://api.github.com/repos/flyway/flyway/releases/tags/flyway-'+version));
+  const release=JSON.parse(await getMetadata('https://api.github.com/repos/flyway/flyway/releases/tags/flyway-'+version));
   const filename=path.basename(new URL(url).pathname);
   const asset=release.assets?.find(a=>a.name===filename&&a.browser_download_url===url);
   if(!asset)throw Error('Official Flyway asset not present in release metadata');
@@ -99,7 +99,7 @@ async function officialChecksum(version,edition,url){
   }
   return null;
  }
- const body=await metadata(url+'.sha256',true);
+ const body=await getMetadata(url+'.sha256',true);
  if(body===null)return null;
  const match=body.trim().match(/^([a-f0-9]{64})(?:\s+\*?[^\r\n]+)?$/i);
  if(!match)throw Error('Invalid official Flyway SHA-256 sidecar');

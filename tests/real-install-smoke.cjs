@@ -21,6 +21,16 @@ async function main(){
   const marker=JSON.parse(await fs.readFile(path.join(cache,'.verified-installation.json'),'utf8'));
   assert.equal(marker.verifiedBy,'official');
   await run('FlywayCLI/.dist/index.cjs',{INPUT_COMMAND:'version',INPUT_FLYWAYPATH:binary});
+  const report=path.join(root,'flyway-info.json');
+  const opts={INPUT_COMMAND:'info',INPUT_FLYWAYPATH:binary,INPUT_URL:'jdbc:h2:mem:flyway_smoke',INPUT_USER:'sa',INPUT_PASSWORD:'',INPUT_OUTPUTTYPE:'json',INPUT_OUTPUTFILE:report};
+  const info=await run('FlywayCLI/.dist/index.cjs',opts);
+  assert.match(info,/Report saved:/);
+  const saved=await fs.readFile(report,'utf8');
+  assert.ok(saved.trim().length>0);
+  assert.doesNotThrow(()=>JSON.parse(saved));
+  await assert.rejects(run('FlywayCLI/.dist/index.cjs',opts),/Flyway task failed/);
+  assert.equal(await fs.readFile(report,'utf8'),saved);
+  console.log('PASS: real info against isolated in-memory H2 and native JSON report no-clobber');
   console.log('PASS: real concurrent Flyway installation, full SHA-256 inventory, cache reuse and CLI handler');
  }finally{await fs.rm(root,{recursive:true,force:true});}
 }

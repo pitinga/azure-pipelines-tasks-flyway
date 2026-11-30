@@ -107,8 +107,9 @@ function parseOptions(source) {
 function validateOptions(options) {
   for (const value of options) {
     if (!/^--?[A-Za-z?][A-Za-z0-9_.?]*(?:=.*)?$/.test(value)) throw Error('commandOptions aceita somente flags nativas no formato -nome=valor (ou -X/-q); comandos adicionais são proibidos.');
+    if(!value.includes('=')&&!['-X','-q','-h','-?','-v','--help','--version'].includes(value))throw Error('Parâmetro nativo exige -nome=valor.');
     const key=value.replace(/^--?/,'').split('=')[0].toLowerCase();
-    if (/(?:^|\.)(?:password|url|user|username|licensekey|token|secret|clientsecret|accesskey|privatekey)(?:\.|$)/i.test(key)) throw Error('Credenciais devem ser informadas via variáveis de ambiente seguras ou Secure File, não em commandOptions.');
+    if (/(?:^|\.)(?:password|url|user|username|licensekey|token|secret|clientsecret|accesskey|privatekey|accessToken|secretAccessKey|apiKey|keyPassword|clientPassword|sslPassword)(?:\.|$)/i.test(key)) throw Error('Credenciais devem ser informadas via variáveis de ambiente seguras ou Secure File, não em commandOptions.');
     if (process.platform === 'win32' && /[&|<>^%!\r\n]/.test(value)) throw Error('Caracteres de shell não permitidos em commandOptions no Windows.');
   }
   return options;
