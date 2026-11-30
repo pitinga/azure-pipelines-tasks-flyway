@@ -18,7 +18,7 @@
   "version": {
     "Major": 1,
     "Minor": 2,
-    "Patch": 2
+    "Patch": 3
   },
   "instanceNameFormat": "Flyway $(command)",
   "inputs": [
@@ -356,6 +356,14 @@
       "required": false,
       "defaultValue": "",
       "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "overwrite",
+      "type": "boolean",
+      "label": "Allow replacing existing output file",
+      "defaultValue": "false",
+      "required": false,
+      "helpMarkDown": "Permite substituir somente arquivo regular independente; nunca o executável ou arquivo de configuração."
     }
   ]
 }

@@ -6,10 +6,12 @@ test('manifest Node24 and IDs', () => {
  const manifest=require('../vss-extension.json');
  const tasks=['FlywayInstaller','FlywayCLI'].map(x=>JSON.parse(fs.readFileSync(path.join(root,x,'task.json'))));
  assert.equal(manifest.publisher,'pitinga');
- assert.equal(manifest.version,'1.2.4');
+ assert.equal(manifest.public,true);
+ assert.equal(manifest.id,'pitinga-database-migration-tasks');
+ assert.equal(manifest.version,'1.2.5');
  assert.equal(tasks.find(t=>t.name==='FlywayInstaller').version.Minor,2);
  assert.equal(tasks.find(t=>t.name==='FlywayCLI').version.Minor,2);
- assert.equal(tasks.find(t=>t.name==='FlywayCLI').version.Patch,2);
+ assert.equal(tasks.find(t=>t.name==='FlywayCLI').version.Patch,3);
  assert.equal(new Set(tasks.map(x=>x.id)).size,2);
  const cli = tasks.find(t=>t.name==='FlywayCLI');
  for (const name of ['configFile','workingDirectory','flywayPath']) {
@@ -45,7 +47,7 @@ test('GitHub Actions usam somente runtime Node 24 e Actions v7', () => {
 test('Marketplace upload is separate from public GitHub Release',()=>{
  const wf=fs.readFileSync(path.join(root,'.github/workflows/publish-marketplace.yml'),'utf8');
  assert.match(wf,/workflow_dispatch:/);
- assert.match(wf,/VS_MARKETPLACE_TOKEN/);
+ assert.doesNotMatch(wf,/VS_MARKETPLACE_TOKEN|publish-pat/);
  assert.match(wf,/name: Publish to Marketplace/);
  assert.doesNotMatch(wf,/gh release (create|edit|upload)/);
 });
@@ -85,9 +87,9 @@ test('MIT license é arquivo explícito, endereçável e preserva atribuição o
  assert.match(license,/MIT License/);
  const build=fs.readFileSync(path.join(root,'.github/workflows/build-vsix.yml'),'utf8');
  const publish=fs.readFileSync(path.join(root,'.github/workflows/publish-marketplace.yml'),'utf8');
- assert.match(build,/archive.read\('LICENSE'\)/);
+ assert.match(build,/npm run verify:vsix/);
  const download=fs.readFileSync(path.join(root,'.github/scripts/download-marketplace-vsix.sh'),'utf8');
- assert.match(download,/z.read\('LICENSE'\)/);
+ assert.match(download,/npm run verify:vsix/);
 });
 
 test('Legado TypeScript e arquivos de build obsoletos foram removidos',()=>{

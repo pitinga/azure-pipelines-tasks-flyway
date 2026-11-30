@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "pitinga-database-migration-tasks",
   "name": "Flyway - Database Migration Tasks",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "publisher": "pitinga",
   "targets": [
     {
@@ -46,9 +46,6 @@
       "path": "LICENSE"
     }
   },
-  "galleryFlags": [
-    "Public"
-  ],
   "contributions": [
     {
       "id": "pitinga-flyway-installer",
@@ -74,5 +71,21 @@
   "repository": {
     "type": "git",
     "uri": "https://github.com/pitinga/azure-pipelines-tasks-flyway"
+  },
+  "public": true,
+  "tags": [
+    "Flyway",
+    "Database",
+    "Migration",
+    "Azure Pipelines",
+    "Node24"
+  ],
+  "links": {
+    "support": {
+      "uri": "https://github.com/pitinga/azure-pipelines-tasks-flyway/issues"
+    },
+    "repository": {
+      "uri": "https://github.com/pitinga/azure-pipelines-tasks-flyway"
+    }
   }
 }

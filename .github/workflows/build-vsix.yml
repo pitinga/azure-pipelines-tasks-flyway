@@ -33,6 +33,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Install Node.js
         uses: actions/setup-node@v7
         with:
@@ -51,9 +52,14 @@ jobs:
         run: npm test
       - name: Build tasks
         run: npm run build
-      - name: Real Flyway concurrent install and CLI smoke
+      - name: Real Flyway Community concurrent install and CLI smoke
         env:
           GITHUB_TOKEN: ${{ github.token }}
+        run: node tests/real-install-smoke.cjs
+      - name: Real Flyway Redgate concurrent install and CLI smoke
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FLYWAY_SMOKE_EDITION: redgate
         run: node tests/real-install-smoke.cjs
   build-package:
     needs: test
@@ -61,6 +67,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -72,29 +80,7 @@ jobs:
       - name: Package VSIX with official TFX CLI
         run: node .github/tools/tfx/node_modules/tfx-cli/_build/tfx-cli.js extension create --manifest-globs vss-extension.json --output-path dist
       - name: Verify VSIX content
-        shell: python
-        run: |
-          import glob, json, zipfile
-          packages = glob.glob('dist/*.vsix')
-          assert len(packages) == 1, f'Expected one VSIX, got {packages}'
-          package = packages[0]
-          with zipfile.ZipFile(package) as archive:
-              names = set(archive.namelist())
-              assert 'extension.vsixmanifest' in names
-              assert 'extension.vsomanifest' in names
-              assert '[Content_Types].xml' in names
-              assert 'LICENSE' in names, 'MIT LICENSE ausente no pacote VSIX'
-              assert archive.read('LICENSE') == open('LICENSE','rb').read(), 'Licenca do VSIX diferente do repositorio'
-              assert 'Microsoft.VisualStudio.Services.Content.License' in archive.read('extension.vsixmanifest').decode('utf-8'), 'Asset de licença não registrado'
-              for task in ['FlywayCLI','FlywayInstaller']:
-                  assert f'{task}/task.json' in names, task
-                  assert f'{task}/index.cjs' in names, task
-                  assert f'{task}/runtime.cjs' in names, task
-                  task_info = json.loads(archive.read(f'{task}/task.json'))
-                  assert list(task_info['execution']) == ['Node24'], task_info['execution']
-                  assert task_info['minimumAgentVersion'] == '4.265.1'
-              assert 'FlywayInstaller/integrity.cjs' in names
-              print(f'Verified package: {package}; {len(names)} entries')
+        run: npm run verify:vsix
       - name: Read extension version
         id: ext-version
         run: echo "version=$(node -p 'require("./vss-extension.json").version')" >> "$GITHUB_OUTPUT"

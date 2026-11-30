@@ -71,15 +71,84 @@ async function inventory(root){
  await walk(base);return entries;
 }
 async function writeMarker(root,archiveHash,verifiedBy){
+ if(!['explicit','official'].includes(verifiedBy)||!/^[a-f0-9]{64}$/.test(archiveHash))throw Error('Verified archive SHA-256 required');
  const manifest={schema:1,archiveHash,verifiedBy,files:await inventory(root)};
  await fsp.writeFile(path.join(root,MARKER),JSON.stringify(manifest)+'\n',{flag:'wx',mode:0o600});
 }
 async function validCache(root,binary,expected){
  try{
   if(!(await fsp.lstat(root)).isDirectory()||!(await fsp.lstat(binary)).isFile()||!(await fsp.lstat(path.join(root,MARKER))).isFile())return false;
+  const bin=await fsp.lstat(binary), marker=await fsp.lstat(path.join(root,MARKER));
+  if(bin.nlink!==1||marker.nlink!==1||(process.platform!=='win32'&&(bin.mode&0o111)===0))return false;
   const m=JSON.parse(await fsp.readFile(path.join(root,MARKER),'utf8'));
-  if(m.schema!==1||!/^[a-f0-9]{64}$/.test(m.archiveHash)||!Array.isArray(m.files)||!['explicit','official','unavailable'].includes(m.verifiedBy)||expected&&m.archiveHash!==expected.toLowerCase())return false;
+  if(m.schema!==1||!/^[a-f0-9]{64}$/.test(m.archiveHash)||!Array.isArray(m.files)||!['explicit','official'].includes(m.verifiedBy)||expected&&m.archiveHash!==expected.toLowerCase())return false;
   return JSON.stringify(await inventory(root))===JSON.stringify(m.files);
  }catch(e){if(['ENOENT','ENOTDIR'].includes(e.code)||e instanceof SyntaxError)return false;console.warn('Flyway cache integrity check failed: '+e.message);return false;}
 }
 module.exports={withInstallLock,sha256,inventory,writeMarker,validCache};
+
+function archivePath(name,root){
+ const normalized=name.replace(/\/$/,'');
+ if(!normalized||normalized.includes('\\')||/[\x00-\x1f\x7f:]/.test(normalized)||normalized.split('/').some(x=>!x||x==='.'||x==='..')||!(normalized===root||normalized.startsWith(root+'/')))throw Error('Unsafe archive path: '+name);
+ return normalized;
+}
+function tarNumber(b){
+ if(b[0]&128)throw Error('Unsupported TAR numeric encoding');
+ const s=b.toString('ascii').replace(/\0.*$/,'').trim();
+ if(!/^[0-7]*$/.test(s))throw Error('Invalid TAR number');
+ const n=parseInt(s||'0',8);
+ if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid TAR size');return n;
+}
+async function validateTar(filename,root){
+ const input=fs.createReadStream(filename),stream=input.pipe(require('node:zlib').createGunzip());
+ const entries=new Map();let pending=Buffer.alloc(0),skip=0,total=0,zeros=0,payload=null,meta={},seen=0;
+ const str=b=>b.toString('utf8').split('\0')[0];
+ const parsePax=b=>{
+  const out={};let pos=0;
+  while(pos<b.length){const space=b.indexOf(32,pos);if(space<0)throw Error('Invalid PAX');const len=Number(b.subarray(pos,space).toString('ascii'));if(!Number.isSafeInteger(len)||len<=space-pos+2||pos+len>b.length||b[pos+len-1]!==10)throw Error('Invalid PAX');
+   const line=b.subarray(space+1,pos+len-1).toString('utf8'),eq=line.indexOf('=');if(eq<1)throw Error('Invalid PAX');
+   const key=line.slice(0,eq);if(!['path','linkpath','mtime','atime','ctime','uid','gid','uname','gname','comment','charset'].includes(key))throw Error('Unsupported PAX property: '+key);out[key]=line.slice(eq+1);pos+=len;
+  }return out;
+ };
+ try{
+ for await(const chunk of stream){
+  pending=Buffer.concat([pending,chunk]);total+=chunk.length;if(total>5*1024**3)throw Error('Expanded TAR exceeds limit');
+  while(pending.length>=512){
+   if(skip){const n=Math.min(skip,Math.floor(pending.length/512)*512);if(payload)payload.chunks.push(pending.subarray(0,n));pending=pending.subarray(n);skip-=n;
+    if(!skip&&payload){const b=Buffer.concat(payload.chunks).subarray(0,payload.size);if(payload.type==='x')Object.assign(meta,parsePax(b));else meta[payload.type==='L'?'path':'linkpath']=str(b);payload=null;}continue;}
+   const h=pending.subarray(0,512);pending=pending.subarray(512);
+   if(h.every(x=>x===0)){zeros++;continue;}if(zeros)throw Error('Unexpected TAR data after end marker');
+   const expected=tarNumber(h.subarray(148,156));let sum=0;for(let i=0;i<512;i++)sum+=i>=148&&i<156?32:h[i];if(sum!==expected)throw Error('Invalid TAR header checksum');
+   const size=tarNumber(h.subarray(124,136)),type=String.fromCharCode(h[156]||48);
+   skip=Math.ceil(size/512)*512;
+   if(['x','L','K'].includes(type)){if(size<1||size>1024*1024)throw Error('Invalid TAR metadata size');payload={type,size,chunks:[]};continue;}
+   if(!['0','5','2'].includes(type))throw Error('Unsupported TAR entry type: '+type);
+   if(type!=='0'&&size!==0)throw Error('Invalid TAR special entry size');
+   const prefix=str(h.subarray(345,500)),name=archivePath(meta.path??(prefix?prefix+'/'+str(h.subarray(0,100)):str(h.subarray(0,100))),root);
+   const link=meta.linkpath??str(h.subarray(157,257));meta={};
+   if(++seen>100000||entries.has(name))throw Error('Duplicate or excessive TAR entries');
+   if(type==='2'){
+    if(!link||link.startsWith('/')||link.includes('\\')||/[\x00-\x1f\x7f:]/.test(link))throw Error('Unsafe TAR symlink');
+    archivePath(path.posix.normalize(path.posix.join(path.posix.dirname(name),link)),root);
+   }
+   entries.set(name,{type,link});
+  }
+ }
+ if(skip||pending.length||zeros<2||Object.keys(meta).length||!entries.size)throw Error('Incomplete TAR');
+ for(const [name,e] of entries){
+  if(name===root&&e.type!=='5')throw Error('Invalid distribution root');
+  let parent=path.posix.dirname(name);
+  while(parent!=='.'){if(entries.has(parent)&&entries.get(parent).type!=='5')throw Error('TAR entry under non-directory');parent=path.posix.dirname(parent);}
+  if(e.type==='2'){
+   let target=path.posix.normalize(path.posix.join(path.posix.dirname(name),e.link)),visited=new Set([name]);
+   // No symlink ancestors; resolve direct internal link chains before extraction.
+   for(;;){let p=path.posix.dirname(target);while(p!=='.'){if(entries.has(p)&&entries.get(p).type!=='5')throw Error('Symlink target traverses non-directory');p=path.posix.dirname(p);}
+    if(!entries.has(target)||visited.has(target))throw Error('Missing or cyclic TAR symlink target');
+    const next=entries.get(target);if(next.type!=='2')break;visited.add(target);target=archivePath(path.posix.normalize(path.posix.join(path.posix.dirname(target),next.link)),root);
+   }
+  }
+ }
+ }finally{input.destroy();stream.destroy();}
+}
+module.exports.archivePath=archivePath;
+module.exports.validateTar=validateTar;

@@ -18,7 +18,7 @@
   "version": {
     "Major": 1,
     "Minor": 2,
-    "Patch": 1
+    "Patch": 2
   },
   "instanceNameFormat": "Instalar Flyway $(flywayVersion)",
   "inputs": [
@@ -47,7 +47,7 @@
       "type": "string",
       "label": "SHA-256 opcional",
       "required": false,
-      "helpMarkDown": "SHA-256 explícito do pacote (64 hex); validado também contra o registro do cache. Sem valor, usa digest oficial quando disponível."
+      "helpMarkDown": "SHA-256 explícito do pacote (64 hex). Sem valor, exige SHA-256 oficial. Instalação bloqueada quando nenhum checksum confiável estiver disponível."
     }
   ]
 }
