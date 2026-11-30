@@ -63,7 +63,7 @@ async function verifyInstalledFlyway(binary) {
 }
 function authorized(url){
  const u=new URL(url);
- if(u.protocol!=='https:'||u.username||u.password||u.port||!['github.com','api.github.com','repo1.maven.org','repo.maven.apache.org','download.red-gate.com'].includes(u.hostname)&&!u.hostname.endsWith('.githubusercontent.com')&&!u.hostname.endsWith('.red-gate.com'))throw Error('Flyway download host not authorized: '+u.hostname);
+ if(u.protocol!=='https:'||u.username||u.password||u.port||!['github.com','api.github.com','githubusercontent.com'].includes(u.hostname)&&!u.hostname.endsWith('.githubusercontent.com'))throw Error('Flyway download host not authorized: '+u.hostname);
  return u;
 }
 async function request(url, redirects=0){
@@ -87,23 +87,14 @@ async function metadata(url,allowMissing=false){
  for await(const chunk of response){size+=chunk.length;if(size>4*1024*1024)throw Error('Flyway metadata too large');chunks.push(chunk);}
  return Buffer.concat(chunks).toString('utf8');
 }
-async function officialChecksum(version,edition,url,getMetadata=metadata){
- if(edition==='community'&&new URL(url).hostname==='github.com'){
-  const release=JSON.parse(await getMetadata('https://api.github.com/repos/flyway/flyway/releases/tags/flyway-'+version));
-  const filename=path.basename(new URL(url).pathname);
-  const asset=release.assets?.find(a=>a.name===filename&&a.browser_download_url===url);
-  if(!asset)throw Error('Official Flyway asset not present in release metadata');
-  if(asset.digest){
-   if(!/^sha256:[a-f0-9]{64}$/i.test(asset.digest))throw Error('Invalid official asset digest');
-   return asset.digest.slice(7).toLowerCase();
-  }
-  return null;
- }
- const body=await getMetadata(url+'.sha256',true);
- if(body===null)return null;
- const match=body.trim().match(/^([a-f0-9]{64})(?:\s+\*?[^\r\n]+)?$/i);
- if(!match)throw Error('Invalid official Flyway SHA-256 sidecar');
- return match[1].toLowerCase();
+async function officialChecksum(version,url,getMetadata=metadata){
+ const release=JSON.parse(await getMetadata('https://api.github.com/repos/flyway/flyway/releases/tags/flyway-'+version));
+ const filename=path.basename(new URL(url).pathname);
+ const asset=release.assets?.find(a=>a.name===filename&&a.browser_download_url===url);
+ if(!asset)throw Error('Official Flyway OSS asset not present in release metadata');
+ if(!asset.digest)return null;
+ if(!/^sha256:[a-f0-9]{64}$/i.test(asset.digest))throw Error('Invalid official asset digest');
+ return asset.digest.slice(7).toLowerCase();
 }
 async function download(url, destination) {
   const response=await request(url);
@@ -150,13 +141,12 @@ async function extract(filename, destination, root) {
 }
 async function run() {
   const version = await resolveVersion(getInput('flywayVersion', 'latest').trim() || 'latest');
-  const edition = getInput('edition', 'redgate').trim();
-  if (!['redgate', 'community'].includes(edition)) throw new Error('Distribuição deve ser redgate ou community.');
   const wantedHash = getInput('sha256').trim();
   if (wantedHash && !/^[a-f0-9]{64}$/i.test(wantedHash)) throw new Error('sha256 deve ter 64 caracteres hexadecimais.');
+  const url=downloadUrl(version);
   const { executableSuffix } = target();
   const toolsDir = process.env.AGENT_TOOLSDIRECTORY || path.join(os.homedir(), '.flyway-agent-tools');
-  const cache = path.join(toolsDir, 'flyway', version, `${process.platform}-${process.arch}-${edition}`);
+  const cache = path.join(toolsDir, 'flyway', version, `${process.platform}-${process.arch}-oss`);
   const binary = path.join(cache, `flyway${executableSuffix}`);
   await withInstallLock(cache,async()=>{
     if(await validCache(cache,binary,wantedHash)){
@@ -164,8 +154,7 @@ async function run() {
       await verifyInstalledFlyway(binary);
       return;
     }
-    const url=downloadUrl(version,edition);
-    const official=await officialChecksum(version,edition,url);
+    const official=await officialChecksum(version,url);
     if(wantedHash&&official&&wantedHash.toLowerCase()!==official)throw Error('Explicit SHA-256 conflicts with official checksum.');
     const expected=wantedHash||official;
     if(!expected)throw Error('Official SHA-256 unavailable; supply a trusted explicit sha256. Installation refused.');
@@ -173,7 +162,7 @@ async function run() {
     try{
       const archive=path.join(temp,process.platform==='win32'?'flyway.zip':'flyway.tar.gz');
       const extracted=path.join(temp,'extract');fs.mkdirSync(extracted);
-      console.log('Installing Flyway '+version+' ('+edition+') for '+process.platform+'/'+process.arch);
+      console.log('Installing Flyway '+version+' (OSS) for '+process.platform+'/'+process.arch);
       await download(url,archive);
       await verifySha256(archive,expected);
       const archiveHash=await sha256(archive);

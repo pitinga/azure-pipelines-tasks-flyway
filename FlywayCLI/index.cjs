@@ -33,7 +33,7 @@ async function invoke(file,args,options){
 }
 
 async function run() {
-  const command = commandAllowed(requiredInput('command'), boolInput('allowClean'),boolInput('allowUndo'));
+  const command = commandAllowed(requiredInput('command'), boolInput('allowClean'));
   const explicitDirectory = optionalPathInput('workingDirectory');
   const directory = path.resolve(explicitDirectory ||
     process.env.SYSTEM_DEFAULTWORKINGDIRECTORY ||

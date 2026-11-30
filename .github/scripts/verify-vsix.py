@@ -25,7 +25,7 @@ with zipfile.ZipFile(packages[0]) as z:
         task=json.loads(z.read(name+'/task.json'))
         current=json.loads(Path(name+'/task.json').read_text())
         assert task['id']==current['id'] and task['version']==current['version']
-        assert task['version']['Major']==1 and list(task['execution'])==['Node24']
+        assert task['version']['Major']==2 and list(task['execution'])==['Node24']
         assert task['minimumAgentVersion']=='4.265.1'
         for filename in ['index.cjs','runtime.cjs','icon.png']:
             assert name+'/'+filename in names

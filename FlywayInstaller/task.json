@@ -14,11 +14,11 @@
   "id": "cb3338c8-258b-4b56-90e5-c33a750de123",
   "name": "FlywayInstaller",
   "friendlyName": "Flyway Installer",
-  "description": "Instala Flyway e confirma a versão com flyway -v a partir do diretório padrão do pipeline",
+  "description": "Instala Flyway OSS com verificação SHA-256 obrigatória.",
   "version": {
-    "Major": 1,
-    "Minor": 2,
-    "Patch": 2
+    "Major": 2,
+    "Minor": 0,
+    "Patch": 0
   },
   "instanceNameFormat": "Instalar Flyway $(flywayVersion)",
   "inputs": [
@@ -28,19 +28,7 @@
       "label": "Versão do Flyway",
       "defaultValue": "latest",
       "required": true,
-      "helpMarkDown": "Padrão latest: consulta release estável no GitHub. Para deploy reprodutível fixe 13.10.3 ou 13.11.1; em Community CLI desde 11.9, downloads são feitos do GitHub Releases. Após a instalação, executa flyway -v a partir da pasta padrão do pipeline para exibir a versão; falha se o teste falhar."
-    },
-    {
-      "name": "edition",
-      "type": "pickList",
-      "label": "Distribuição",
-      "defaultValue": "redgate",
-      "required": true,
-      "options": {
-        "redgate": "Redgate",
-        "community": "Community"
-      },
-      "helpMarkDown": "`redgate`: distribuição oficial Redgate. `community`: edição open source dos releases do GitHub. As funcionalidades disponíveis dependem da distribuição/licença."
+      "helpMarkDown": "Flyway OSS 11.9.0 ou superior, distribuído pelo GitHub Releases oficial. latest consulta a última release estável. Fixe a versão em produção."
     },
     {
       "name": "sha256",

@@ -62,22 +62,13 @@ function target(platform = process.platform, arch = process.arch) {
   if (!found) throw new Error(`Plataforma sem distribuição validada: ${platform}/${arch}`);
   return { archiveSuffix: found[0], executableSuffix: found[1], platform, arch };
 }
-function downloadUrl(version, edition = 'redgate', platform = process.platform, arch = process.arch) {
+function downloadUrl(version, platform = process.platform, arch = process.arch) {
   versionCheck(version);
+  const [major,minor]=version.split('.').map(Number);
+  if(major<11||(major===11&&minor<9))throw Error('Flyway OSS requires version 11.9.0 or newer (official GitHub Release).');
   const { archiveSuffix } = target(platform, arch);
   const filename = `flyway-commandline-${version}-${archiveSuffix}`;
-  if (edition === 'redgate') {
-    return `https://download.red-gate.com/maven/release/com/redgate/flyway/flyway-commandline/${version}/${filename}`;
-  }
-  if (edition === 'community') {
-    const [major, minor] = version.split('.').map(Number);
-    // Open Source CLI artifacts moved from Maven Central to GitHub Releases in 11.9.0.
-    if (major > 11 || (major === 11 && minor >= 9)) {
-      return `https://github.com/flyway/flyway/releases/download/flyway-${version}/${filename}`;
-    }
-    return `https://repo1.maven.org/maven2/org/flywaydb/flyway-commandline/${version}/${filename}`;
-  }
-  throw new Error('A edição deve ser redgate ou community.');
+  return `https://github.com/flyway/flyway/releases/download/flyway-${version}/${filename}`;
 }
 function parseOptions(source) {
   const args = [];
@@ -130,11 +121,10 @@ function banner(spec,version){
  console.log(['==================================================','Azure Pipelines Flyway Task : '+spec.name,'Task Version                : '+[v.Major,v.Minor,v.Patch].join('.'),'Flyway CLI                  : '+(version||'unknown'),'Node.js                     : '+process.versions.node,'Azure Pipelines Agent       : '+(process.env.AGENT_VERSION||'unknown'),'=================================================='].join('\n'));
 }
 function flywayLocation(directory) { return `filesystem:${path.resolve(directory)}`; }
-function commandAllowed(command, allowClean = false, allowUndo = false) {
-  const commands = ['migrate','validate','info','baseline','repair','clean','undo','help','version'];
+function commandAllowed(command, allowClean = false) {
+  const commands = ['migrate','validate','info','baseline','repair','clean','help','version'];
   if (!commands.includes(command)) throw new Error(`Comando Flyway não permitido: ${command}`);
   if (command === 'clean' && !allowClean) throw new Error('Comando clean bloqueado. Configure allowClean=true somente com aprovação de ambiente.');
-  if(command==='undo'&&!allowUndo)throw Error('Comando undo bloqueado. Configure allowUndo=true somente com aprovação de ambiente.');
   return command;
 }
 function findOnPath(name, envPath = process.env.PATH || '', platform = process.platform) {

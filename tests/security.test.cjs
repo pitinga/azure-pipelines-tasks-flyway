@@ -5,9 +5,10 @@ test('archive without trusted checksum is rejected before reading',async()=> {
  await assert.rejects(verifySha256('unused',''),/SHA-256 confiável obrigatório/);
 });
 test('missing or malformed official checksum is not treated as verified',async()=>{
- const url='https://download.red-gate.com/maven/release/example.zip';
- assert.equal(await officialChecksum('13.11.1','redgate',url,async()=>null),null);
- await assert.rejects(officialChecksum('13.11.1','redgate',url,async()=> 'invalid'),/Invalid official/);
+ const url='https://github.com/flyway/flyway/releases/download/flyway-13.11.1/example.zip';
+ const asset={name:'example.zip',browser_download_url:url};
+ assert.equal(await officialChecksum('13.11.1',url,async()=>JSON.stringify({assets:[asset]})),null);
+ await assert.rejects(officialChecksum('13.11.1',url,async()=>JSON.stringify({assets:[{...asset,digest:'invalid'}]})),/Invalid official/);
 });
 
 const {archivePath,validateTar}=require('../FlywayInstaller/integrity.cjs');

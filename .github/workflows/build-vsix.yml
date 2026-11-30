@@ -52,17 +52,9 @@ jobs:
         run: npm test
       - name: Build tasks
         run: npm run build
-      - name: Real Flyway Community concurrent install and CLI smoke
+      - name: Real Flyway OSS concurrent install and CLI smoke
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node tests/real-install-smoke.cjs
-      - name: Real Flyway Redgate concurrent install and CLI smoke
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          FLYWAY_SMOKE_EDITION: redgate
-          # Optional independently trusted SHA-256 for the pinned Redgate smoke version 13.11.1.
-          # Never derive a pin from the same unverified archive being tested.
-          FLYWAY_SMOKE_SHA256: ${{ matrix.os == 'windows-latest' && vars.FLYWAY_REDGATE_13_11_1_WINDOWS_X64_SHA256 || matrix.os == 'ubuntu-latest' && vars.FLYWAY_REDGATE_13_11_1_LINUX_X64_SHA256 || '' }}
         run: node tests/real-install-smoke.cjs
   build-package:
     needs: test

@@ -6,7 +6,7 @@ async function runWithMockFlyway(exitCode) {
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'flyway-verify-'));
  try {
   const working=path.join(root,'pipeline-work'),toolDir=path.join(root,'tools');
-  const binaryDir=path.join(toolDir,'flyway','13.11.1',process.platform+'-'+process.arch+'-community');
+  const binaryDir=path.join(toolDir,'flyway','13.11.1',process.platform+'-'+process.arch+'-oss');
   fs.mkdirSync(working,{recursive:true});fs.mkdirSync(binaryDir,{recursive:true});
   const binary=path.join(binaryDir,'flyway'),output=path.join(root,'check.json');
   fs.writeFileSync(binary,'#!/usr/bin/env node\nrequire("node:fs").writeFileSync(process.env.FLYWAY_TEST_OUTPUT,JSON.stringify({cwd:process.cwd(),args:process.argv.slice(2)}));\nconsole.log("Flyway 13.11.1");\nprocess.exit('+exitCode+');\n');
@@ -15,7 +15,7 @@ async function runWithMockFlyway(exitCode) {
   const p=spawnSync(process.execPath,[installer],{encoding:'utf8',
     env:{...process.env,AGENT_TOOLSDIRECTORY:toolDir,
       SYSTEM_DEFAULTWORKINGDIRECTORY:working,INPUT_FLYWAYVERSION:'13.11.1',
-      INPUT_EDITION:'community',FLYWAY_TEST_OUTPUT:output}});
+      FLYWAY_TEST_OUTPUT:output}});
   return {proc:p,info:fs.existsSync(output)?JSON.parse(fs.readFileSync(output,'utf8')):null,working};
  } finally {fs.rmSync(root,{recursive:true,force:true});}
 }
