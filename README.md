@@ -111,3 +111,7 @@ O workflow `.github/workflows/github-release.yml` e independente do Marketplace.
 ## 1.2.4 — instalação e CLI
 
 Lock exclusivo por versão, SO, arquitetura e edição; timeout de 15 minutos, recuperação manual de lock órfão via owner.json. O cache registra SHA-256 do pacote e de todos os arquivos (incluindo JARs/JRE); cache legado ou alterado é reinstalado. SHA-256 explícito ou digest oficial do GitHub/sidecar Maven quando disponível; sem digest oficial, aviso explícito e opção de fixar sha256. Windows extrai ZIP pela API .NET. CI real em Linux, Windows e macOS. FlywayCLI aceita campos nativos opcionais (outputType, outputFile, locations, schemas, target, baselineOnMigrate, outOfOrder etc.); campos vazios não alteram defaults. commandOptions aceita flags no formato -nome=valor, não comandos adicionais ou credenciais. clean e undo exigem opt-in. outputFile explícito não sobrescreve arquivos e é publicado atomicamente; não controla arquivos gerados implicitamente por configuração externa. Banner sem credenciais.
+
+### Trusted Publishing
+
+Configure a confiança OIDC do GitHub no publisher/extension Marketplace com environment marketplace-production, e execute o workflow manual publish-marketplace.yml em modo oidc-probe antes da autorização de publish-oidc. O fallback publish-pat é explícito. O VSIX publicado é o mesmo da GitHub Release aprovada, validado por SHA-256 e proveniência do CI. Não recria tags/releases. O probe não comprova permissão de escrita.

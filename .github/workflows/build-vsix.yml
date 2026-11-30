@@ -66,8 +66,10 @@ jobs:
           package-manager-cache: false
       - name: Build tasks
         run: npm run build
+      - name: Install and audit locked TFX CLI
+        run: npm run tfx:install
       - name: Package VSIX with official TFX CLI
-        run: npx --yes tfx-cli@0.24.2 extension create --manifest-globs vss-extension.json --output-path dist
+        run: node .github/tools/tfx/node_modules/tfx-cli/_build/tfx-cli.js extension create --manifest-globs vss-extension.json --output-path dist
       - name: Verify VSIX content
         shell: python
         run: |

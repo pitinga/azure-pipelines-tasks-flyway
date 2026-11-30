@@ -86,7 +86,8 @@ test('MIT license é arquivo explícito, endereçável e preserva atribuição o
  const build=fs.readFileSync(path.join(root,'.github/workflows/build-vsix.yml'),'utf8');
  const publish=fs.readFileSync(path.join(root,'.github/workflows/publish-marketplace.yml'),'utf8');
  assert.match(build,/archive.read\('LICENSE'\)/);
- assert.match(publish,/z.read\('LICENSE'\)/);
+ const download=fs.readFileSync(path.join(root,'.github/scripts/download-marketplace-vsix.sh'),'utf8');
+ assert.match(download,/z.read\('LICENSE'\)/);
 });
 
 test('Legado TypeScript e arquivos de build obsoletos foram removidos',()=>{

@@ -7,9 +7,10 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test tests/*.test.cjs tests/*.test.js",
     "build": "node scripts/build.cjs",
-    "package": "npm run test && npm run build && npx --yes tfx-cli@0.24.2 extension create --manifest-globs vss-extension.json --output-path dist"
+    "package": "npm run test && npm run build && npm run tfx:install && node .github/tools/tfx/node_modules/tfx-cli/_build/tfx-cli.js extension create --manifest-globs vss-extension.json --output-path dist",
+    "tfx:install": "npm ci --prefix .github/tools/tfx --ignore-scripts --no-fund --no-audit && npm audit --prefix .github/tools/tfx --audit-level=low"
   },
   "license": "MIT"
 }
