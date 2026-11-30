@@ -16,12 +16,18 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-package:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  test:
+    name: Node 24 / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # TEMPORARY: macOS suspended 2026-11-30; restore macos-15 on 2026-12-03.
+        os: [ubuntu-latest, windows-latest]
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
@@ -35,6 +41,7 @@ jobs:
       - name: Verify Node 24 runtime
         run: node -e "if (process.versions.node.split('.')[0] !== '24') process.exit(1); console.log('Node ' + process.version)"
       - name: Validate task and extension version governance
+        shell: bash
         env:
           VERSION_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
@@ -44,8 +51,26 @@ jobs:
         run: npm test
       - name: Build tasks
         run: npm run build
+      - name: Real Flyway concurrent install and CLI smoke
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tests/real-install-smoke.cjs
+  build-package:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build tasks
+        run: npm run build
+      - name: Install and audit locked TFX CLI
+        run: npm run tfx:install
       - name: Package VSIX with official TFX CLI
-        run: npx --yes tfx-cli@0.24.2 extension create --manifest-globs vss-extension.json --output-path dist
+        run: node .github/tools/tfx/node_modules/tfx-cli/_build/tfx-cli.js extension create --manifest-globs vss-extension.json --output-path dist
       - name: Verify VSIX content
         shell: python
         run: |
@@ -68,6 +93,7 @@ jobs:
                   task_info = json.loads(archive.read(f'{task}/task.json'))
                   assert list(task_info['execution']) == ['Node24'], task_info['execution']
                   assert task_info['minimumAgentVersion'] == '4.265.1'
+              assert 'FlywayInstaller/integrity.cjs' in names
               print(f'Verified package: {package}; {len(names)} entries')
       - name: Read extension version
         id: ext-version

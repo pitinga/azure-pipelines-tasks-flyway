@@ -35,7 +35,7 @@ const compare = (a,b) => {
 const taskSource = (p,name) => {
   const prefix = (isGit ? 'tasks/' : '') + name + '/';
   return p === prefix + 'task.json' || p === prefix + 'index.js' ||
-    p === prefix + 'index.cjs' || p.startsWith(prefix + 'lib/') ||
+    p === prefix + 'index.cjs' || p === prefix + 'integrity.cjs' || p.startsWith(prefix + 'lib/') ||
     p.startsWith(sharedPrefix);
 };
 const packageSource = p =>
@@ -45,7 +45,7 @@ const packageSource = p =>
   tasks.some(name => {
     const prefix = (isGit ? 'tasks/' : '') + name + '/';
     return p === prefix + 'task.json' || p === prefix + 'index.js' ||
-      p === prefix + 'index.cjs' || p === prefix + 'icon.png' || p.startsWith(prefix + 'lib/');
+      p === prefix + 'index.cjs' || p === prefix + 'integrity.cjs' || p === prefix + 'icon.png' || p.startsWith(prefix + 'lib/');
   });
 function incompatible(oldTask,newTask) {
   const oldInputs = Array.isArray(oldTask.inputs) ? oldTask.inputs : [];

@@ -32,3 +32,26 @@ test('latest parses stable Flyway release tag', () => {
   assert.throws(() => r.releaseVersion({tag_name:'flyway-13.11.1-rc1',prerelease:true}));
   assert.throws(() => r.releaseVersion({tag_name:'invalid'}));
 });
+
+test('native fields preserve omission, explicit false/zero, reject duplicate and credential options',()=>{
+ const read=(n,d='')=>({outputType:'json',outOfOrder:'false',connectRetries:'0'}[n]??d);
+ assert.deepEqual(r.nativeOptions(read),['-outputType=json','-outOfOrder=false','-connectRetries=0']);
+ assert.throws(()=>r.nativeOptions((n,d='')=>({commandOptions:'-outputType=json',outputType:'json'}[n]??d)),/Duplicate/);
+ assert.throws(()=>r.validateOptions(['clean']),/comandos adicionais/);
+ assert.throws(()=>r.validateOptions(['-environments.prod.password=secret']),/Credenciais/);
+ assert.throws(()=>r.commandAllowed('undo'),/bloqueado/);
+ assert.equal(r.commandAllowed('undo',false,true),'undo');
+});
+
+test('official SHA-256 source validates asset digest and Maven/Redgate sidecar',async()=>{
+ const {officialChecksum}=require('../FlywayInstaller/index.cjs');
+ const version='13.11.1',url='https://github.com/flyway/flyway/releases/download/flyway-'+version+'/flyway-commandline-'+version+'-linux-x64.tar.gz',digest='a'.repeat(64);
+ const asset={name:url.split('/').pop(),browser_download_url:url,digest:'sha256:'+digest};
+ assert.equal(await officialChecksum(version,'community',url,async()=>JSON.stringify({assets:[asset]})),digest);
+ await assert.rejects(officialChecksum(version,'community',url,async()=>JSON.stringify({assets:[{...asset,digest:'invalid'}]})),/Invalid official/);
+ const redgate='https://download.red-gate.com/example.zip';
+ assert.equal(await officialChecksum(version,'redgate',redgate,async(u,allowMissing)=>{assert.equal(u,redgate+'.sha256');assert.equal(allowMissing,true);return digest+'\n';}),digest);
+ assert.equal(await officialChecksum(version,'redgate',redgate,async()=>null),null);
+ await assert.rejects(officialChecksum(version,'redgate',redgate,async()=>'<html>invalid</html>'),/Invalid official/);
+ assert.throws(()=>r.validateOptions(['-outputFile']),/exige/);
+});

@@ -18,7 +18,7 @@
   "version": {
     "Major": 1,
     "Minor": 2,
-    "Patch": 1
+    "Patch": 2
   },
   "instanceNameFormat": "Flyway $(command)",
   "inputs": [
@@ -34,7 +34,10 @@
         "info": "info",
         "baseline": "baseline",
         "repair": "repair",
-        "clean": "clean"
+        "clean": "clean",
+        "undo": "undo",
+        "help": "help",
+        "version": "version"
       },
       "helpMarkDown": "validate: confere migrações; info: histórico; migrate: aplica alterações; baseline: estado inicial; repair: metadados do histórico; clean: APAGA objetos e exige allowClean=true."
     },
@@ -97,6 +100,262 @@
       "required": false,
       "helpMarkDown": "Caminho absoluto do flyway ou flyway.cmd. Em geral deixe vazio após FlywayInstaller@1.",
       "defaultValue": ""
+    },
+    {
+      "name": "allowUndo",
+      "type": "boolean",
+      "label": "Permitir undo",
+      "required": false,
+      "defaultValue": false,
+      "helpMarkDown": "Comando destrutivo; exige autorização explícita."
+    },
+    {
+      "name": "outputType",
+      "type": "string",
+      "label": "Human or JSON output",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "outputFile",
+      "type": "string",
+      "label": "Native Flyway output file (no overwrite)",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "outputLogsInJson",
+      "type": "string",
+      "label": "Include logs in JSON",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "color",
+      "type": "string",
+      "label": "Native terminal color",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "configFileEncoding",
+      "type": "string",
+      "label": "Configuration encoding",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "encoding",
+      "type": "string",
+      "label": "Migration encoding",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "locations",
+      "type": "string",
+      "label": "Migration locations",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "schemas",
+      "type": "string",
+      "label": "Schemas",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "defaultSchema",
+      "type": "string",
+      "label": "Default schema",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "table",
+      "type": "string",
+      "label": "Schema history table",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "target",
+      "type": "string",
+      "label": "Target migration version",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "baselineVersion",
+      "type": "string",
+      "label": "Baseline version",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "baselineDescription",
+      "type": "string",
+      "label": "Baseline description",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "baselineOnMigrate",
+      "type": "string",
+      "label": "Baseline on migrate",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "outOfOrder",
+      "type": "string",
+      "label": "Out-of-order migrations",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "validateOnMigrate",
+      "type": "string",
+      "label": "Validate before migrate",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "validateMigrationNaming",
+      "type": "string",
+      "label": "Validate migration names",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "cleanDisabled",
+      "type": "string",
+      "label": "Native clean protection",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "connectRetries",
+      "type": "string",
+      "label": "Connection retries",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "connectRetriesInterval",
+      "type": "string",
+      "label": "Retry interval",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "lockRetryCount",
+      "type": "string",
+      "label": "Lock retry count",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "group",
+      "type": "string",
+      "label": "Group migrations",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "mixed",
+      "type": "string",
+      "label": "Mixed transactional migrations",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "placeholderReplacement",
+      "type": "string",
+      "label": "Replace placeholders",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "sqlMigrationPrefix",
+      "type": "string",
+      "label": "SQL migration prefix",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "repeatableSqlMigrationPrefix",
+      "type": "string",
+      "label": "Repeatable migration prefix",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "sqlMigrationSeparator",
+      "type": "string",
+      "label": "SQL migration separator",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "sqlMigrationSuffixes",
+      "type": "string",
+      "label": "SQL migration suffixes",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "ignoreMigrationPatterns",
+      "type": "string",
+      "label": "Ignore migration patterns",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "environment",
+      "type": "string",
+      "label": "Flyway environment",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
+    },
+    {
+      "name": "loggers",
+      "type": "string",
+      "label": "Native loggers",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway edition/version."
     }
   ]
 }

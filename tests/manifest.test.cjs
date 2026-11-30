@@ -6,10 +6,10 @@ test('manifest Node24 and IDs', () => {
  const manifest=require('../vss-extension.json');
  const tasks=['FlywayInstaller','FlywayCLI'].map(x=>JSON.parse(fs.readFileSync(path.join(root,x,'task.json'))));
  assert.equal(manifest.publisher,'pitinga');
- assert.equal(manifest.version,'1.2.3');
+ assert.equal(manifest.version,'1.2.4');
  assert.equal(tasks.find(t=>t.name==='FlywayInstaller').version.Minor,2);
  assert.equal(tasks.find(t=>t.name==='FlywayCLI').version.Minor,2);
- assert.equal(tasks.find(t=>t.name==='FlywayCLI').version.Patch,1);
+ assert.equal(tasks.find(t=>t.name==='FlywayCLI').version.Patch,2);
  assert.equal(new Set(tasks.map(x=>x.id)).size,2);
  const cli = tasks.find(t=>t.name==='FlywayCLI');
  for (const name of ['configFile','workingDirectory','flywayPath']) {
@@ -67,8 +67,8 @@ test('Main branch and Node24 remain the only CI publication source',()=>{
   assert.doesNotMatch(wf,/refs\/heads\/master|branches: \[master\]|^\s+- master$/m);
  }
  const build=fs.readFileSync(path.join(root,'.github/workflows/build-vsix.yml'),'utf8');
- assert.match(build,/push:\n\s+branches:\n\s+- main/);
- assert.match(build,/pull_request:\n\s+branches:\n\s+- main/);
+ assert.match(build,/push:\r?\n\s+branches:\r?\n\s+- main/);
+ assert.match(build,/pull_request:\r?\n\s+branches:\r?\n\s+- main/);
  const release=fs.readFileSync(path.join(root,'.github/workflows/github-release.yml'),'utf8');
  assert.match(release,/head_branch == 'main'/);
  const publish=fs.readFileSync(path.join(root,'.github/workflows/publish-marketplace.yml'),'utf8');
@@ -86,7 +86,8 @@ test('MIT license é arquivo explícito, endereçável e preserva atribuição o
  const build=fs.readFileSync(path.join(root,'.github/workflows/build-vsix.yml'),'utf8');
  const publish=fs.readFileSync(path.join(root,'.github/workflows/publish-marketplace.yml'),'utf8');
  assert.match(build,/archive.read\('LICENSE'\)/);
- assert.match(publish,/z.read\('LICENSE'\)/);
+ const download=fs.readFileSync(path.join(root,'.github/scripts/download-marketplace-vsix.sh'),'utf8');
+ assert.match(download,/z.read\('LICENSE'\)/);
 });
 
 test('Legado TypeScript e arquivos de build obsoletos foram removidos',()=>{
