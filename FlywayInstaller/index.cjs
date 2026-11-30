@@ -8,7 +8,7 @@ const {Transform}=require('node:stream');
 const {withInstallLock,sha256,writeMarker,validCache}=require('./integrity.cjs');
 const { pipeline } = require('node:stream/promises');
 const { spawn } = require('node:child_process');
-const { getInput, requiredInput, taskFail, taskSuccess, versionCheck, releaseVersion, target, downloadUrl } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
+const { getInput, requiredInput, taskFail, taskSuccess, versionCheck, releaseVersion, target, downloadUrl, banner } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
 
 async function resolveVersion(inputVersion) {
   if (inputVersion !== 'latest') return versionCheck(inputVersion);
@@ -168,6 +168,7 @@ async function run() {
       fs.renameSync(source,cache);
     }finally{fs.rmSync(temp,{recursive:true,force:true});}
   });
+  banner(require('./task.json'),version);
   console.log('##vso[task.setvariable variable=FLYWAY_VERSION;]'+version);
   console.log(`##vso[task.prependpath]${path.dirname(binary)}`);
   console.log(`Flyway preparado: ${binary}`);

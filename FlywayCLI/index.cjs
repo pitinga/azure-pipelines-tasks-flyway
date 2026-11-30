@@ -2,11 +2,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const { spawn } = require('node:child_process');
+const { spawn,spawnSync } = require('node:child_process');
+const {randomUUID}=require('node:crypto');
 const { getInput, optionalPathInput, requiredInput, boolInput, taskFail, taskSuccess, parseOptions,
-  validateOptions, flywayLocation, commandAllowed, findOnPath } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
+  validateOptions, flywayLocation, commandAllowed, findOnPath, nativeOptions, banner } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
 
-async function invoke(file, args, options) {
+function invocation(file,args) {
   // .cmd wrappers require a Windows command interpreter; PowerShell receives only a
   // base64-encoded script with JSON-decoded arguments (no shell string interpolation).
   let executable = file;
@@ -18,6 +19,10 @@ async function invoke(file, args, options) {
     executable = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     argv = ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')];
   }
+  return {executable,argv};
+}
+async function invoke(file,args,options){
+  const {executable,argv}=invocation(file,args);
   return new Promise((resolve, reject) => {
     const child = spawn(executable, argv, { stdio: 'inherit', shell: false, ...options });
     child.on('error', reject);
@@ -28,7 +33,7 @@ async function invoke(file, args, options) {
 }
 
 async function run() {
-  const command = commandAllowed(requiredInput('command'), boolInput('allowClean'));
+  const command = commandAllowed(requiredInput('command'), boolInput('allowClean'),boolInput('allowUndo'));
   const explicitDirectory = optionalPathInput('workingDirectory');
   const directory = path.resolve(explicitDirectory ||
     process.env.SYSTEM_DEFAULTWORKINGDIRECTORY ||
@@ -55,7 +60,19 @@ async function run() {
       throw new Error('configFile não é um arquivo acessível (a task recebeu valor não vazio). Utilize $(nomeDaTask.secureFilePath) após DownloadSecureFile@1 ou omita este input.');
     }
   }
-  const args = validateOptions(parseOptions(getInput('commandOptions')));
+  const args = nativeOptions();
+  const outputIndex=args.findIndex(a=>/^--?(?:flyway\.)?outputFile=/i.test(a));
+  let report=null,stage=null;
+  if(outputIndex!==-1){
+    if(args.filter(a=>/^--?(?:flyway\.)?outputFile(?:=|$)/i.test(a)).length!==1)throw Error('Duplicate outputFile');
+    const value=args[outputIndex].slice(args[outputIndex].indexOf('=')+1);
+    if(!value)throw Error('outputFile cannot be empty');
+    report=path.resolve(directory,value);
+    try{fs.lstatSync(report);throw Error('outputFile already exists; refusing to overwrite: '+report);}catch(e){if(e.code!=='ENOENT')throw e;}
+    fs.mkdirSync(path.dirname(report),{recursive:true});
+    stage=path.join(path.dirname(report),'.flyway-report-'+randomUUID()+'.tmp');
+    args[outputIndex]='-outputFile='+stage;
+  }
   // Omitted workingDirectory: keep Flyway's own locations and auto-discovery.
   const env = { ...process.env };
   if (explicitDirectory) {
@@ -72,7 +89,25 @@ async function run() {
     if (value) env[key] = value;
   }
   console.log(`Executando Flyway: ${command}; diretório: ${directory}`);
-  await invoke(executable, [...args, command], { cwd: directory, env });
+  const call=invocation(executable,['-v']);
+  const probe=spawnSync(call.executable,call.argv,{cwd:directory,encoding:'utf8',timeout:30000,maxBuffer:1024*1024,shell:false,windowsHide:true});
+  const actual=probe.status===0?String(probe.stdout).match(/Flyway[^\r\n]*?\b(\d+\.\d+\.\d+(?:[-.][A-Za-z0-9]+)?)\b/i)?.[1]:null;
+  banner(require('./task.json'),actual);
+  try {
+    const operation=command==='help'?'-?':command==='version'?'-v':command;
+    await invoke(executable, [...args,operation], { cwd: directory, env });
+  }finally{
+    if(stage){
+      try{
+        if(fs.existsSync(stage)){
+          const stat=fs.lstatSync(stage);
+          if(!stat.isFile()||stat.nlink!==1)throw Error('Invalid Flyway report staging file');
+          fs.linkSync(stage,report);
+          console.log('Report saved: '+report);
+        }else console.warn('Report not created: '+report);
+      }finally{fs.rmSync(stage,{force:true});}
+    }
+  }
 }
 if (require.main === module) run().then(taskSuccess).catch(taskFail);
 module.exports = { run, invoke };

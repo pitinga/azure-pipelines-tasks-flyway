@@ -16,12 +16,17 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-package:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  test:
+    name: Node 24 / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15]
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
@@ -35,6 +40,7 @@ jobs:
       - name: Verify Node 24 runtime
         run: node -e "if (process.versions.node.split('.')[0] !== '24') process.exit(1); console.log('Node ' + process.version)"
       - name: Validate task and extension version governance
+        shell: bash
         env:
           VERSION_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
@@ -42,6 +48,22 @@ jobs:
           node tools/check-task-versions.cjs
       - name: Run tests
         run: npm test
+      - name: Build tasks
+        run: npm run build
+      - name: Real Flyway concurrent install and CLI smoke
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tests/real-install-smoke.cjs
+  build-package:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
       - name: Build tasks
         run: npm run build
       - name: Package VSIX with official TFX CLI
@@ -68,6 +90,7 @@ jobs:
                   task_info = json.loads(archive.read(f'{task}/task.json'))
                   assert list(task_info['execution']) == ['Node24'], task_info['execution']
                   assert task_info['minimumAgentVersion'] == '4.265.1'
+              assert 'FlywayInstaller/integrity.cjs' in names
               print(f'Verified package: {package}; {len(names)} entries')
       - name: Read extension version
         id: ext-version

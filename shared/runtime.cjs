@@ -105,18 +105,35 @@ function parseOptions(source) {
   return args;
 }
 function validateOptions(options) {
-  const denied = /^(?:-{1,2})(?:password|url|user|licensekey|token|environments\.[^.]+\.password)(?:=|$)/i;
   for (const value of options) {
-    if (denied.test(value)) throw new Error('As opções url/user/password/licenseKey/token devem ser informadas por meio de variáveis de ambiente seguras, não em commandOptions.');
-    if (process.platform === 'win32' && /[&|<>^%!\r\n]/.test(value)) throw new Error('Caracteres de shell não permitidos em commandOptions no Windows.');
+    if (!/^--?[A-Za-z?][A-Za-z0-9_.?]*(?:=.*)?$/.test(value)) throw Error('commandOptions aceita somente flags nativas no formato -nome=valor (ou -X/-q); comandos adicionais são proibidos.');
+    const key=value.replace(/^--?/,'').split('=')[0].toLowerCase();
+    if (/(?:^|\.)(?:password|url|user|username|licensekey|token|secret|clientsecret|accesskey|privatekey)(?:\.|$)/i.test(key)) throw Error('Credenciais devem ser informadas via variáveis de ambiente seguras ou Secure File, não em commandOptions.');
+    if (process.platform === 'win32' && /[&|<>^%!\r\n]/.test(value)) throw Error('Caracteres de shell não permitidos em commandOptions no Windows.');
   }
   return options;
 }
+const nativeFields=["outputType","outputFile","outputLogsInJson","color","configFileEncoding","encoding","locations","schemas","defaultSchema","table","target","baselineVersion","baselineDescription","baselineOnMigrate","outOfOrder","validateOnMigrate","validateMigrationNaming","cleanDisabled","connectRetries","connectRetriesInterval","lockRetryCount","group","mixed","placeholderReplacement","sqlMigrationPrefix","repeatableSqlMigrationPrefix","sqlMigrationSeparator","sqlMigrationSuffixes","ignoreMigrationPatterns","environment","loggers"];
+function nativeOptions(read=getInput){
+ const args=validateOptions(parseOptions(read('commandOptions','')));
+ for(const name of nativeFields){
+  const value=read(name,'');
+  if(value==='')continue;
+  if(args.some(a=>a.replace(/^--?/,'').split('=')[0].replace(/^flyway\./i,'').toLowerCase()===name.toLowerCase()))throw Error('Duplicate Flyway option: '+name);
+  args.push('-'+name+'='+value);
+ }
+ return validateOptions(args);
+}
+function banner(spec,version){
+ const v=spec.version;
+ console.log(['==================================================','Azure Pipelines Flyway Task : '+spec.name,'Task Version                : '+[v.Major,v.Minor,v.Patch].join('.'),'Flyway CLI                  : '+(version||'unknown'),'Node.js                     : '+process.versions.node,'Azure Pipelines Agent       : '+(process.env.AGENT_VERSION||'unknown'),'=================================================='].join('\n'));
+}
 function flywayLocation(directory) { return `filesystem:${path.resolve(directory)}`; }
-function commandAllowed(command, allowClean = false) {
-  const commands = ['migrate','validate','info','baseline','repair','clean'];
+function commandAllowed(command, allowClean = false, allowUndo = false) {
+  const commands = ['migrate','validate','info','baseline','repair','clean','undo','help','version'];
   if (!commands.includes(command)) throw new Error(`Comando Flyway não permitido: ${command}`);
   if (command === 'clean' && !allowClean) throw new Error('Comando clean bloqueado. Configure allowClean=true somente com aprovação de ambiente.');
+  if(command==='undo'&&!allowUndo)throw Error('Comando undo bloqueado. Configure allowUndo=true somente com aprovação de ambiente.');
   return command;
 }
 function findOnPath(name, envPath = process.env.PATH || '', platform = process.platform) {
@@ -130,4 +147,4 @@ function findOnPath(name, envPath = process.env.PATH || '', platform = process.p
 }
 module.exports = { getInput, optionalPathInput, requiredInput, boolInput, escapeLogging, taskFail, taskSuccess,
   versionCheck, releaseVersion, target, downloadUrl, parseOptions, validateOptions, flywayLocation,
-  commandAllowed, findOnPath };
+  commandAllowed, findOnPath, nativeOptions, nativeFields, banner };

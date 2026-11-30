@@ -32,3 +32,13 @@ test('latest parses stable Flyway release tag', () => {
   assert.throws(() => r.releaseVersion({tag_name:'flyway-13.11.1-rc1',prerelease:true}));
   assert.throws(() => r.releaseVersion({tag_name:'invalid'}));
 });
+
+test('native fields preserve omission, explicit false/zero, reject duplicate and credential options',()=>{
+ const read=(n,d='')=>({outputType:'json',outOfOrder:'false',connectRetries:'0'}[n]??d);
+ assert.deepEqual(r.nativeOptions(read),['-outputType=json','-outOfOrder=false','-connectRetries=0']);
+ assert.throws(()=>r.nativeOptions((n,d='')=>({commandOptions:'-outputType=json',outputType:'json'}[n]??d)),/Duplicate/);
+ assert.throws(()=>r.validateOptions(['clean']),/comandos adicionais/);
+ assert.throws(()=>r.validateOptions(['-environments.prod.password=secret']),/Credenciais/);
+ assert.throws(()=>r.commandAllowed('undo'),/bloqueado/);
+ assert.equal(r.commandAllowed('undo',false,true),'undo');
+});
