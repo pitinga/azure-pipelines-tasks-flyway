@@ -45,22 +45,4 @@ PY
 mkdir -p dist
 gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir dist
 printf '%s  %s\n' "$(cat "$RUNNER_TEMP/marketplace-digest")" "dist/$asset" | sha256sum --check --strict
-RELEASE_ASSET="$asset" python3 - <<'PY'
-import json,os,zipfile,xml.etree.ElementTree as ET
-m=json.load(open('vss-extension.json'))
-assert m['public'] is True and m['publisher']=='pitinga' and m['id']=='pitinga-database-migration-tasks'
-with zipfile.ZipFile('dist/'+os.environ['RELEASE_ASSET']) as z:
-    root=ET.fromstring(z.read('extension.vsixmanifest'))
-    identity=next(x for x in root.iter() if x.tag.endswith('Identity'))
-    assert identity.attrib['Id']==m['id'] and identity.attrib['Publisher']==m['publisher'] and identity.attrib['Version']==m['version']
-    assert z.read('LICENSE')==open('LICENSE','rb').read()
-    assert 'FlywayInstaller/integrity.cjs' in z.namelist()
-    for c in m['contributions']:
-        if c['type']!='ms.vss-distributed-task.task':continue
-        name=c['properties']['name']
-        task=json.loads(z.read(name+'/task.json'))
-        current=json.load(open(name+'/task.json'))
-        assert task['id']==current['id'] and task['version']==current['version']
-        assert task['version']['Major']==1 and list(task['execution'])==['Node24']
-print('Verified immutable GitHub Release VSIX and CI provenance; no rebuild.')
-PY
+npm run verify:vsix

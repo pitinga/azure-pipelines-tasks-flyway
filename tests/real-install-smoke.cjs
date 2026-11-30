@@ -3,11 +3,11 @@ const fs=require('node:fs/promises'),path=require('node:path'),os=require('node:
 const {validCache}=require('../FlywayInstaller/integrity.cjs');
 async function main(){
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'flyway-real-'));
- const version='13.11.1',cache=path.join(root,'flyway',version,process.platform+'-'+process.arch+'-community');
+ const version='13.11.1',cache=path.join(root,'flyway',version,process.platform+'-'+process.arch+'-oss');
  const binary=path.join(cache,process.platform==='win32'?'flyway.cmd':'flyway');
  function run(script,extra={}){
   return new Promise((resolve,reject)=>{
-   const c=spawn(process.execPath,[script],{env:{...process.env,AGENT_TOOLSDIRECTORY:root,SYSTEM_DEFAULTWORKINGDIRECTORY:root,INPUT_FLYWAYVERSION:version,INPUT_EDITION:'community',...extra},stdio:['ignore','pipe','pipe']});
+   const c=spawn(process.execPath,[script],{env:{...process.env,AGENT_TOOLSDIRECTORY:root,SYSTEM_DEFAULTWORKINGDIRECTORY:root,INPUT_FLYWAYVERSION:version,INPUT_SHA256:'',...extra},stdio:['ignore','pipe','pipe']});
    let out='',err='';c.stdout.on('data',b=>out+=b);c.stderr.on('data',b=>err+=b);
    c.once('error',reject);c.once('close',code=>{console.log(out);if(err)console.error(err);code===0?resolve(out):reject(Error('Flyway task failed: '+code));});
   });

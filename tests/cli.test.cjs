@@ -121,3 +121,19 @@ test('CLI detects unresolved configFile macro without exposing the supplied stri
     assert.doesNotMatch(proc.stdout + proc.stderr, /notDefined/);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
+
+test('report no-clobber, explicit overwrite and protected input files',{skip:process.platform==='win32'},()=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'flyway-report-'));
+ try{
+  const binary=path.join(tmp,'flyway'),config=path.join(tmp,'flyway.conf'),report=path.join(tmp,'report.json');
+  fs.writeFileSync(config,'original config');
+  fs.writeFileSync(binary,'#!/usr/bin/env node\nconst p=process.argv.find(a=>a.startsWith("-outputFile="));if(p)require("node:fs").writeFileSync(p.slice(12),"new report");\n',{mode:0o755});
+  fs.writeFileSync(report,'old');
+  const run=(file,overwrite)=>spawnSync(process.execPath,[cli],{encoding:'utf8',env:{...process.env,INPUT_COMMAND:'info',INPUT_WORKINGDIRECTORY:tmp,INPUT_FLYWAYPATH:binary,INPUT_CONFIGFILE:config,INPUT_OUTPUTFILE:file,INPUT_OVERWRITE:String(overwrite)}});
+  assert.equal(run(report,false).status,1);assert.equal(fs.readFileSync(report,'utf8'),'old');
+  const ok=run(report,true);assert.equal(ok.status,0,ok.stdout+ok.stderr);assert.equal(fs.readFileSync(report,'utf8'),'new report');
+  assert.equal(run(config,true).status,1);assert.equal(fs.readFileSync(config,'utf8'),'original config');
+  const link=path.join(tmp,'link.json');fs.symlinkSync(config,link);assert.equal(run(link,true).status,1);
+  fs.unlinkSync(link);fs.linkSync(config,link);assert.equal(run(link,true).status,1);
+ }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+});

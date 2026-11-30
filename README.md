@@ -6,7 +6,7 @@ Extensão independente para Azure DevOps Pipelines. O código executável atual 
 
 ## Tarefas
 
-- `FlywayInstaller@1`: instala Flyway Redgate ou Community (Community usa Maven antes de 11.9.0 e GitHub Releases a partir de 11.9.0). **`flywayVersion: latest`** é o padrão e busca o último release estável ao executar o job. Para PRD, **fixe a versão**.
+- `FlywayInstaller@1`: instala exclusivamente Flyway OSS 11.9.0 ou superior pelo GitHub Releases oficial. **`flywayVersion: latest`** é o padrão e busca o último release estável ao executar o job. Para PRD, **fixe a versão**.
 - `FlywayCLI@1`: comandos `validate` (padrão), `info`, `migrate`, `baseline`, `repair` e `clean` (bloqueado por padrão). `workingDirectory` e `configFile` são opcionais. Sem eles, Flyway pode descobrir `flyway.conf`/`flyway.toml` automaticamente.
 
 ## Duas maneiras de usar a configuração
@@ -55,7 +55,6 @@ steps:
 - task: FlywayInstaller@1
   inputs:
     flywayVersion: '13.11.1' # PRD: versão fixa; omitido = latest
-    edition: 'community' # Download oficial GitHub Releases
 - task: FlywayCLI@1
   inputs:
     command: 'validate'
@@ -108,10 +107,12 @@ O VSIX inclui explicitamente o arquivo `LICENSE` (MIT, incluindo a atribuição 
 
 O workflow `.github/workflows/github-release.yml` e independente do Marketplace. Apos CI aprovado na `main`, valida o SHA, a identidade e a licenca do VSIX e publica uma GitHub Release publica (nem draft nem pre-release), com tag `vX.Y.Z` imutavel e VSIX anexado. Reexecucoes preservam releases existentes. O fluxo de Marketplace permanece manual, separado. Historico anterior preservado.
 
-## 1.2.4 — instalação e CLI
+## 1.2.5 — instalação e CLI
 
-Lock exclusivo por versão, SO, arquitetura e edição; timeout de 15 minutos, recuperação manual de lock órfão via owner.json. O cache registra SHA-256 do pacote e de todos os arquivos (incluindo JARs/JRE); cache legado ou alterado é reinstalado. SHA-256 explícito ou digest oficial do GitHub/sidecar Maven quando disponível; sem digest oficial, aviso explícito e opção de fixar sha256. Windows extrai ZIP pela API .NET. CI real em Linux, Windows e macOS. FlywayCLI aceita campos nativos opcionais (outputType, outputFile, locations, schemas, target, baselineOnMigrate, outOfOrder etc.); campos vazios não alteram defaults. commandOptions aceita flags no formato -nome=valor, não comandos adicionais ou credenciais. clean e undo exigem opt-in. outputFile explícito não sobrescreve arquivos e é publicado atomicamente; não controla arquivos gerados implicitamente por configuração externa. Banner sem credenciais.
+Lock exclusivo por versão, SO e arquitetura; timeout de 15 minutos, recuperação manual de lock órfão via owner.json. O cache registra SHA-256 do pacote e de todos os arquivos (incluindo JARs/JRE); cache legado ou alterado é reinstalado. SHA-256 explícito ou digest oficial do GitHub Releases quando disponível; sem digest oficial, exige sha256 explícito e confiável; caches sem verificação são reinstalados. Windows extrai ZIP pela API .NET. CI real em Linux e Windows; macOS temporariamente suspenso conforme política do projeto. FlywayCLI aceita campos nativos opcionais (outputType, outputFile, locations, schemas, target, baselineOnMigrate, outOfOrder etc.); campos vazios não alteram defaults. commandOptions aceita flags no formato -nome=valor, não comandos adicionais ou credenciais. clean exige opt-in. outputFile explícito não sobrescreve arquivos por padrão (overwrite=true permite substituir arquivo regular independente) e é publicado atomicamente; não controla arquivos gerados implicitamente por configuração externa. Banner sem credenciais.
 
 ### Trusted Publishing
 
-Configure a confiança OIDC do GitHub no publisher/extension Marketplace com environment marketplace-production, e execute o workflow manual publish-marketplace.yml em modo oidc-probe antes da autorização de publish-oidc. O fallback publish-pat é explícito. O VSIX publicado é o mesmo da GitHub Release aprovada, validado por SHA-256 e proveniência do CI. Não recria tags/releases. O probe não comprova permissão de escrita.
+Configure a confiança OIDC do GitHub no publisher/extension Marketplace com environment marketplace-production, e execute o workflow manual publish-marketplace.yml em modo oidc-probe antes da autorização de publish-oidc. A publicação usa exclusivamente OIDC; publish-oidc é o modo padrão e oidc-probe é diagnóstico. O VSIX publicado é o mesmo da GitHub Release aprovada, validado por SHA-256 e proveniência do CI. Não recria tags/releases. O probe não comprova permissão de escrita.
+
+Esta extensão é independente, não oficial e licenciada sob MIT. O Flyway OSS é um projeto distinto, sob Apache-2.0, baixado diretamente do repositório oficial [flyway/flyway](https://github.com/flyway/flyway). A extensão não inclui a distribuição do Flyway. A versão 1.2.5 mantém `FlywayInstaller@1` e `FlywayCLI@1`; remova os antigos parâmetros `edition` e `allowUndo` dos pipelines, se presentes. A alteração incompatível foi autorizada pelo mantenedor como exceção pontual devido ao bloqueio da extensão. O executável externo, se informado em `flywayPath`, deve ser Flyway OSS.

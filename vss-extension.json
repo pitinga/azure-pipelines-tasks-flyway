@@ -1,15 +1,15 @@
 {
   "manifestVersion": 1,
   "id": "pitinga-database-migration-tasks",
-  "name": "Flyway - Database Migration Tasks",
-  "version": "1.2.4",
+  "name": "Flyway OSS - Database Migration Tasks",
+  "version": "1.2.5",
   "publisher": "pitinga",
   "targets": [
     {
       "id": "Microsoft.VisualStudio.Services"
     }
   ],
-  "description": "Instala e executa Flyway em Azure Pipelines para versionamento e migrações de banco de dados",
+  "description": "Extensão independente e não oficial para instalar e executar Flyway OSS em Azure Pipelines.",
   "categories": [
     "Azure Pipelines"
   ],
@@ -46,9 +46,6 @@
       "path": "LICENSE"
     }
   },
-  "galleryFlags": [
-    "Public"
-  ],
   "contributions": [
     {
       "id": "pitinga-flyway-installer",
@@ -74,5 +71,21 @@
   "repository": {
     "type": "git",
     "uri": "https://github.com/pitinga/azure-pipelines-tasks-flyway"
+  },
+  "public": true,
+  "tags": [
+    "Flyway OSS",
+    "Database",
+    "Migration",
+    "Azure Pipelines",
+    "Node24"
+  ],
+  "links": {
+    "support": {
+      "uri": "https://github.com/pitinga/azure-pipelines-tasks-flyway/issues"
+    },
+    "repository": {
+      "uri": "https://github.com/pitinga/azure-pipelines-tasks-flyway"
+    }
   }
 }

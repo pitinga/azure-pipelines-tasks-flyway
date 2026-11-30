@@ -33,7 +33,7 @@ async function invoke(file,args,options){
 }
 
 async function run() {
-  const command = commandAllowed(requiredInput('command'), boolInput('allowClean'),boolInput('allowUndo'));
+  const command = commandAllowed(requiredInput('command'), boolInput('allowClean'));
   const explicitDirectory = optionalPathInput('workingDirectory');
   const directory = path.resolve(explicitDirectory ||
     process.env.SYSTEM_DEFAULTWORKINGDIRECTORY ||
@@ -62,15 +62,27 @@ async function run() {
   }
   const args = nativeOptions();
   const outputIndex=args.findIndex(a=>/^--?(?:flyway\.)?outputFile=/i.test(a));
-  let report=null,stage=null;
+  let report=null,stage=null,stageDir=null;
+  const overwrite=boolInput('overwrite');
+  function validateReport(){
+    let stat;
+    try{stat=fs.lstatSync(report);}catch(e){if(e.code==='ENOENT')return;throw e;}
+    if(!stat.isFile()||stat.nlink!==1)throw Error('Output is not an independent regular file');
+    for(const input of [executable,configPath].filter(Boolean)){
+      const a=fs.statSync(input);if(a.dev===stat.dev&&a.ino===stat.ino)throw Error('Report must not overwrite executable or configuration');
+    }
+    if(!overwrite)throw Error('outputFile already exists; refusing to overwrite: '+report);
+  }
   if(outputIndex!==-1){
     if(args.filter(a=>/^--?(?:flyway\.)?outputFile(?:=|$)/i.test(a)).length!==1)throw Error('Duplicate outputFile');
     const value=args[outputIndex].slice(args[outputIndex].indexOf('=')+1);
     if(!value)throw Error('outputFile cannot be empty');
     report=path.resolve(directory,value);
-    try{fs.lstatSync(report);throw Error('outputFile already exists; refusing to overwrite: '+report);}catch(e){if(e.code!=='ENOENT')throw e;}
     fs.mkdirSync(path.dirname(report),{recursive:true});
-    stage=path.join(path.dirname(report),'.flyway-report-'+randomUUID()+'.tmp');
+    report=path.join(fs.realpathSync(path.dirname(report)),path.basename(report));
+    validateReport();
+    stageDir=fs.mkdtempSync(path.join(path.dirname(report),'.flyway-report-'));
+    stage=path.join(stageDir,'report.tmp');
     args[outputIndex]='-outputFile='+stage;
   }
   // Omitted workingDirectory: keep Flyway's own locations and auto-discovery.
@@ -102,10 +114,11 @@ async function run() {
         if(fs.existsSync(stage)){
           const stat=fs.lstatSync(stage);
           if(!stat.isFile()||stat.nlink!==1)throw Error('Invalid Flyway report staging file');
-          fs.linkSync(stage,report);
+          validateReport();
+          if(overwrite)fs.renameSync(stage,report);else fs.linkSync(stage,report);
           console.log('Report saved: '+report);
         }else console.warn('Report not created: '+report);
-      }finally{fs.rmSync(stage,{force:true});}
+      }finally{fs.rmSync(stageDir,{recursive:true,force:true});}
     }
   }
 }
