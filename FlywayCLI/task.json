@@ -16,9 +16,9 @@
   "friendlyName": "Flyway CLI",
   "description": "Executa comandos de migração Flyway OSS.",
   "version": {
-    "Major": 2,
-    "Minor": 0,
-    "Patch": 0
+    "Major": 1,
+    "Minor": 2,
+    "Patch": 3
   },
   "instanceNameFormat": "Flyway $(command)",
   "inputs": [
@@ -97,7 +97,7 @@
       "type": "string",
       "label": "Executável Flyway opcional",
       "required": false,
-      "helpMarkDown": "Caminho absoluto do flyway ou flyway.cmd. Em geral deixe vazio após FlywayInstaller@2.",
+      "helpMarkDown": "Caminho absoluto do flyway ou flyway.cmd. Em geral deixe vazio após FlywayInstaller@1.",
       "defaultValue": ""
     },
     {

@@ -16,9 +16,9 @@
   "friendlyName": "Flyway Installer",
   "description": "Instala Flyway OSS com verificação SHA-256 obrigatória.",
   "version": {
-    "Major": 2,
-    "Minor": 0,
-    "Patch": 0
+    "Major": 1,
+    "Minor": 2,
+    "Patch": 2
   },
   "instanceNameFormat": "Instalar Flyway $(flywayVersion)",
   "inputs": [

@@ -61,6 +61,16 @@ function incompatible(oldTask,newTask) {
   }
   return removed;
 }
+// Explicit owner-approved one-time exception for the unpublished/locked extension.
+function ossTransition(name,oldTask,newTask,oldExtension,newExtension,violations) {
+  if(project!=='pitinga-database-migration-tasks'||oldExtension!=='1.2.4'||newExtension!=='1.2.5')return false;
+  const policy={
+    FlywayInstaller:{from:'1.2.1',to:'1.2.2',violations:['edition removido']},
+    FlywayCLI:{from:'1.2.2',to:'1.2.3',violations:['allowUndo removido','command perdeu opções']}
+  }[name];
+  if(!policy||components(oldTask.version).join('.')!==policy.from||components(newTask.version).join('.')!==policy.to)return false;
+  return JSON.stringify([...violations].sort())===JSON.stringify([...policy.violations].sort());
+}
 function selfTest() {
   assert.equal(compare('1.2.3','1.2.2'),1);
   assert.equal(compare('1.2.2','1.2.2'),0);
@@ -70,7 +80,11 @@ function selfTest() {
   assert.ok(!packageSource('README.md'));
   assert.ok(packageSource('LICENSE'));
   assert.deepEqual(incompatible({inputs:[{name:'a',type:'string',required:false}]},{inputs:[]}),['a removido']);
-  console.log('OK: 8 verificações internas de governança');
+  const a={version:{Major:1,Minor:2,Patch:1}},b={version:{Major:1,Minor:2,Patch:2}};
+  assert.ok(ossTransition('FlywayInstaller',a,b,'1.2.4','1.2.5',['edition removido']));
+  assert.ok(!ossTransition('FlywayInstaller',a,b,'1.2.4','1.2.5',['edition removido','sha256 removido']));
+  assert.ok(!ossTransition('FlywayInstaller',a,b,'1.2.5','1.2.6',['edition removido']));
+  console.log('OK: governança e exceção OSS específica verificadas');
 }
 if (process.argv.includes('--self-test')) {
   selfTest();
@@ -105,8 +119,12 @@ if (process.argv.includes('--self-test')) {
     const changed=changes.some(p=>taskSource(p,name));
     if(bump<0) fail(name+': downgrade de versão interna não permitido.');
     if(changed && bump<=0) fail(name+': código ou task.json alterado sem incrementar version.Major/Minor/Patch.');
-    if(incompatible(old,current).length && components(current.version)[0] <= components(old.version)[0])
-      fail(name+': mudança incompatível em inputs exige novo Major (@N): '+incompatible(old,current).join(', '));
+    const violations=incompatible(old,current);
+    if(violations.length && components(current.version)[0] <= components(old.version)[0]){
+      if(ossTransition(name,old,current,oldManifest.version,manifest.version,violations))
+        console.log(name+': exceção OSS pontual autorizada pelo mantenedor: '+violations.join(', '));
+      else fail(name+': mudança incompatível em inputs exige novo Major (@N): '+violations.join(', '));
+    }
     if(bump>0) console.log(name+': '+components(old.version).join('.')+' => '+components(current.version).join('.'));
   }
   const oldPackageText=readOld(base,'package.json');

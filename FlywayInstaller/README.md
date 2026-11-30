@@ -1,4 +1,4 @@
-# FlywayInstaller@2 — documentação atual
+# FlywayInstaller@1 — documentação atual
 
 A implementação executada pela task encontra-se em [index.cjs](index.cjs). Os arquivos TypeScript legados, não utilizados no build Node 24, foram removidos. O histórico permanece disponível no Git.
 

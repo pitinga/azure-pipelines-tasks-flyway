@@ -6,8 +6,8 @@ Extensão independente para Azure DevOps Pipelines. O código executável atual 
 
 ## Tarefas
 
-- `FlywayInstaller@2`: instala exclusivamente Flyway OSS 11.9.0 ou superior pelo GitHub Releases oficial. **`flywayVersion: latest`** é o padrão e busca o último release estável ao executar o job. Para PRD, **fixe a versão**.
-- `FlywayCLI@2`: comandos `validate` (padrão), `info`, `migrate`, `baseline`, `repair` e `clean` (bloqueado por padrão). `workingDirectory` e `configFile` são opcionais. Sem eles, Flyway pode descobrir `flyway.conf`/`flyway.toml` automaticamente.
+- `FlywayInstaller@1`: instala exclusivamente Flyway OSS 11.9.0 ou superior pelo GitHub Releases oficial. **`flywayVersion: latest`** é o padrão e busca o último release estável ao executar o job. Para PRD, **fixe a versão**.
+- `FlywayCLI@1`: comandos `validate` (padrão), `info`, `migrate`, `baseline`, `repair` e `clean` (bloqueado por padrão). `workingDirectory` e `configFile` são opcionais. Sem eles, Flyway pode descobrir `flyway.conf`/`flyway.toml` automaticamente.
 
 ## Duas maneiras de usar a configuração
 
@@ -17,10 +17,10 @@ Se `flyway.conf` ou `flyway.toml` estiver no diretório padrão de execução do
 
 ```yaml
 steps:
-- task: FlywayInstaller@2
+- task: FlywayInstaller@1
   inputs:
     flywayVersion: '13.11.1'
-- task: FlywayCLI@2
+- task: FlywayCLI@1
   inputs:
     command: 'validate'
 ```
@@ -52,10 +52,10 @@ steps:
   name: flywaySecure
   inputs:
     secureFile: 'flyway-qas.conf'
-- task: FlywayInstaller@2
+- task: FlywayInstaller@1
   inputs:
     flywayVersion: '13.11.1' # PRD: versão fixa; omitido = latest
-- task: FlywayCLI@2
+- task: FlywayCLI@1
   inputs:
     command: 'validate'
     # workingDirectory omitido: scripts em flyway.locations dentro do Secure File
@@ -64,7 +64,7 @@ steps:
 
 O parâmetro `configFile` é necessário para Secure Files porque o Azure DevOps baixa o arquivo numa pasta temporária; o Flyway não o descobriria automaticamente. Se preferir, `workingDirectory` continua disponível para apontar explicitamente para uma pasta SQL (o que define `FLYWAY_LOCATIONS` e sobrepõe os locations do arquivo). O campo `workingDirectory` não deve ser confundido com `flyway.locations`.
 
-Depois de instalar ou reutilizar o Flyway do cache, `FlywayInstaller@2` executa **`flyway -v` no diretório padrão do pipeline**, exibe a versão efetiva e falha se o teste retornar erro.
+Depois de instalar ou reutilizar o Flyway do cache, `FlywayInstaller@1` executa **`flyway -v` no diretório padrão do pipeline**, exibe a versão efetiva e falha se o teste retornar erro.
 
 O Secure File é removido automaticamente ao finalizar o job pela task Microsoft. O `configFile` é passado ao processo Flyway por `FLYWAY_CONFIG_FILES`, não impresso no log nem lido pela própria task. Alternativamente, use `url`, `user` e `password` com variável secreta. **Não versione arquivos com credenciais.**
 
@@ -115,4 +115,4 @@ Lock exclusivo por versão, SO e arquitetura; timeout de 15 minutos, recuperaç�
 
 Configure a confiança OIDC do GitHub no publisher/extension Marketplace com environment marketplace-production, e execute o workflow manual publish-marketplace.yml em modo oidc-probe antes da autorização de publish-oidc. A publicação usa exclusivamente OIDC; publish-oidc é o modo padrão e oidc-probe é diagnóstico. O VSIX publicado é o mesmo da GitHub Release aprovada, validado por SHA-256 e proveniência do CI. Não recria tags/releases. O probe não comprova permissão de escrita.
 
-Esta extensão é independente, não oficial e licenciada sob MIT. O Flyway OSS é um projeto distinto, sob Apache-2.0, baixado diretamente do repositório oficial [flyway/flyway](https://github.com/flyway/flyway). A extensão não inclui a distribuição do Flyway. Para migrar de versões antigas, use `FlywayInstaller@2` e `FlywayCLI@2` e remova o antigo parâmetro `edition`. O executável externo, se informado em `flywayPath`, deve ser Flyway OSS.
+Esta extensão é independente, não oficial e licenciada sob MIT. O Flyway OSS é um projeto distinto, sob Apache-2.0, baixado diretamente do repositório oficial [flyway/flyway](https://github.com/flyway/flyway). A extensão não inclui a distribuição do Flyway. A versão 1.2.5 mantém `FlywayInstaller@1` e `FlywayCLI@1`; remova os antigos parâmetros `edition` e `allowUndo` dos pipelines, se presentes. A alteração incompatível foi autorizada pelo mantenedor como exceção pontual devido ao bloqueio da extensão. O executável externo, se informado em `flywayPath`, deve ser Flyway OSS.

@@ -4,12 +4,12 @@
 
 Dentro do **mesmo job**:
 1. `DownloadSecureFile@1` (se estiver usando Secure File);
-2. `FlywayInstaller@2` (instala o Flyway, executa `flyway -v` a partir da pasta padrão do pipeline, mostra a versão e adiciona ao PATH do job);
-3. `FlywayCLI@2` (executa `validate`, `info`, `migrate` etc.).
+2. `FlywayInstaller@1` (instala o Flyway, executa `flyway -v` a partir da pasta padrão do pipeline, mostra a versão e adiciona ao PATH do job);
+3. `FlywayCLI@1` (executa `validate`, `info`, `migrate` etc.).
 
 O agente precisa acessar o banco de dados pela rede/DNS/firewall. A task não abre tunelamento nem cria o banco. Para banco privado no Azure, use um agente com acesso à VNet ou rota adequada.
 
-## Todos os parâmetros — FlywayInstaller@2
+## Todos os parâmetros — FlywayInstaller@1
 
 | Parâmetro YAML | Padrão | Explicação |
 |---|---|---|
@@ -21,7 +21,7 @@ O agente precisa acessar o banco de dados pela rede/DNS/firewall. A task não ab
 
 **Verificação do instalador:** inclusive quando o Flyway já estiver no cache, o instalador executa `flyway -v` (Windows: `flyway.cmd -v`) a partir de `$(System.DefaultWorkingDirectory)`; se essa variável não estiver definida, usa `$(Build.SourcesDirectory)` ou o diretório do processo. Exibe a versão efetiva no log. Se o comando falhar, a task termina com erro sem adicionar o executável ao PATH.
 
-## Todos os parâmetros — FlywayCLI@2
+## Todos os parâmetros — FlywayCLI@1
 
 | Parâmetro YAML | Padrão | Explicação |
 |---|---|---|
@@ -41,10 +41,10 @@ Se o repositório tiver `flyway.conf` ou `flyway.toml` na pasta padrão de execu
 
 ```yaml
 steps:
-- task: FlywayInstaller@2
+- task: FlywayInstaller@1
   inputs:
     flywayVersion: '13.11.1'
-- task: FlywayCLI@2
+- task: FlywayCLI@1
   inputs:
     command: 'validate'
     password: '$(DbPassword)' # variável secreta em Azure DevOps, se necessária
@@ -78,7 +78,7 @@ Recomendado para conservar a arquitetura que utiliza um `flyway.conf` protegido:
 2. Azure DevOps → **Pipelines → Library → Secure files → Upload**. Selecione `flyway-qas.conf`.
 3. Configure **Pipeline permissions** para autorizar somente o pipeline correto. Restrinja quem pode acessar os recursos.
 4. Em YAML use `DownloadSecureFile@1`, com **`name: flywaySecure`**. A saída é **`$(flywaySecure.secureFilePath)`**, caminho onde o agente armazenou o arquivo.
-5. Configure `FlywayCLI@2` com `configFile: '$(flywaySecure.secureFilePath)'`. Deixe `url`, `user`, `password` vazios se já estão no arquivo. **`workingDirectory` pode ser omitido** quando o Secure File configurar `flyway.locations`.
+5. Configure `FlywayCLI@1` com `configFile: '$(flywaySecure.secureFilePath)'`. Deixe `url`, `user`, `password` vazios se já estão no arquivo. **`workingDirectory` pode ser omitido** quando o Secure File configurar `flyway.locations`.
 6. Use `validate` ou `info` primeiro; após conferir o banco, use `migrate` em pipelines autorizados.
 
 Exemplo completo: [azure-pipelines-secure-file.yml](../examples/azure-pipelines-secure-file.yml).
@@ -99,7 +99,7 @@ Não misture os formatos TOML e legacy CONF na mesma configuração. Os arquivos
 ## Opção C — Variáveis secretas do pipeline
 
 1. Crie um Variable Group, por exemplo `Flyway-QAS`, com `DbJdbcUrl`, `DbUser` e **`DbPassword` marcado secret**.
-2. Na `FlywayCLI@2`, preencha `url: '$(DbJdbcUrl)'`, `user: '$(DbUser)'` e `password: '$(DbPassword)'`.
+2. Na `FlywayCLI@1`, preencha `url: '$(DbJdbcUrl)'`, `user: '$(DbUser)'` e `password: '$(DbPassword)'`.
 3. Não escreva a senha diretamente no YAML nem em `commandOptions`.
 4. Veja o [YAML com variáveis](../examples/azure-pipelines-variables.yml).
 

@@ -5,11 +5,11 @@ pool:
   vmImage: ubuntu-latest
 steps:
 - checkout: self
-- task: FlywayInstaller@2
+- task: FlywayInstaller@1
   displayName: 'Instalar Flyway e executar flyway -v'
   inputs:
     flywayVersion: '13.11.1'
-- task: FlywayCLI@2
+- task: FlywayCLI@1
   displayName: 'Validar usando flyway.conf ou flyway.toml automático'
   inputs:
     command: 'validate'
