@@ -48,7 +48,8 @@ printf '%s  %s\n' "$(cat "$RUNNER_TEMP/marketplace-digest")" "dist/$asset" | sha
 RELEASE_ASSET="$asset" python3 - <<'PY'
 import json,os,zipfile,xml.etree.ElementTree as ET
 m=json.load(open('vss-extension.json'))
-assert m['public'] is True and m['publisher']=='pitinga' and m['id']=='pitinga-database-migration-tasks'
+assert isinstance(m.get('galleryFlags'), list) and 'Public' in m['galleryFlags'], 'Expected public Flyway gallery flag'
+assert m['publisher']=='pitinga' and m['id']=='pitinga-database-migration-tasks'
 with zipfile.ZipFile('dist/'+os.environ['RELEASE_ASSET']) as z:
     root=ET.fromstring(z.read('extension.vsixmanifest'))
     identity=next(x for x in root.iter() if x.tag.endswith('Identity'))

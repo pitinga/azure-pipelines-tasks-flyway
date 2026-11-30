@@ -94,3 +94,16 @@ test('Legado TypeScript e arquivos de build obsoletos foram removidos',()=>{
  for(const name of ['FlywayInstaller/src','FlywayCLI/src','FlywayInstaller/tsconfig.json','FlywayCLI/tsconfig.json','FlywayInstaller/.env-sample','FlywayCLI/.env-sample','FlywayInstaller/icon.png','FlywayCLI/icon.png','vss-extension-icon.png'])
   assert.equal(fs.existsSync(path.join(root,name)),false,name);
 });
+
+test('Flyway marketplace verifier accepts its public gallery flag without a public boolean', {skip:process.platform!=='linux'},()=>{
+ const {spawnSync}=require('node:child_process');
+ const manifest=require('../vss-extension.json');
+ const script=fs.readFileSync(path.join(root,'.github/scripts/download-marketplace-vsix.sh'),'utf8');
+ const checks=script.split('\n').filter(line=>line.startsWith('assert ')&&(line.includes("m['galleryFlags']")||line.includes("m['publisher']")));
+ assert.equal(checks.length,2);
+ const validate=m=>spawnSync('python3',['-c','import json,sys\nm=json.load(sys.stdin)\n'+checks.join('\n')],{input:JSON.stringify(m),encoding:'utf8'});
+ assert.equal(validate(manifest).status,0);
+ assert.notEqual(validate({...manifest,galleryFlags:[]}).status,0);
+ assert.notEqual(validate({...manifest,galleryFlags:'Public'}).status,0);
+ assert.notEqual(validate({...manifest,publisher:'other'}).status,0);
+});
