@@ -108,7 +108,7 @@ O VSIX inclui explicitamente o arquivo `LICENSE` (MIT, incluindo a atribuição 
 
 O workflow `.github/workflows/github-release.yml` e independente do Marketplace. Apos CI aprovado na `main`, valida o SHA, a identidade e a licenca do VSIX e publica uma GitHub Release publica (nem draft nem pre-release), com tag `vX.Y.Z` imutavel e VSIX anexado. Reexecucoes preservam releases existentes. O fluxo de Marketplace permanece manual, separado. Historico anterior preservado.
 
-## 1.2.4 — instalação e CLI
+## 1.2.5 — instalação e CLI
 
 Lock exclusivo por versão, SO, arquitetura e edição; timeout de 15 minutos, recuperação manual de lock órfão via owner.json. O cache registra SHA-256 do pacote e de todos os arquivos (incluindo JARs/JRE); cache legado ou alterado é reinstalado. SHA-256 explícito ou digest oficial do GitHub/sidecar Maven quando disponível; sem digest oficial, exige sha256 explícito e confiável; caches sem verificação são reinstalados. Windows extrai ZIP pela API .NET. CI real em Linux, Windows e macOS. FlywayCLI aceita campos nativos opcionais (outputType, outputFile, locations, schemas, target, baselineOnMigrate, outOfOrder etc.); campos vazios não alteram defaults. commandOptions aceita flags no formato -nome=valor, não comandos adicionais ou credenciais. clean e undo exigem opt-in. outputFile explícito não sobrescreve arquivos por padrão (overwrite=true permite substituir arquivo regular independente) e é publicado atomicamente; não controla arquivos gerados implicitamente por configuração externa. Banner sem credenciais.
 

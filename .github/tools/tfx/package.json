@@ -1,5 +1,5 @@
 {
-  "name": "trivy-tfx-ci-tools",
+  "name": "flyway-tfx-ci-tools",
   "version": "1.0.0",
   "private": true,
   "engines": {
