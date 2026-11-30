@@ -115,3 +115,8 @@ Lock exclusivo por versão, SO, arquitetura e edição; timeout de 15 minutos, r
 ### Trusted Publishing
 
 Configure a confiança OIDC do GitHub no publisher/extension Marketplace com environment marketplace-production, e execute o workflow manual publish-marketplace.yml em modo oidc-probe antes da autorização de publish-oidc. A publicação usa exclusivamente OIDC; publish-oidc é o modo padrão e oidc-probe é diagnóstico. O VSIX publicado é o mesmo da GitHub Release aprovada, validado por SHA-256 e proveniência do CI. Não recria tags/releases. O probe não comprova permissão de escrita.
+
+
+### Verificação SHA-256 da edição Redgate
+
+A edição Redgate permanece como padrão. A documentação oficial do fornecedor anuncia MD5 e SHA-1; caso o endpoint SHA-256 não exista para a distribuição escolhida, informe `sha256` obtido de uma fonte independente confiável. Não calcule o valor esperado a partir do mesmo arquivo não verificado, nem substitua SHA-256 por SHA-1/MD5. O CI exige download real e verificado das duas edições. Para o smoke Redgate 13.11.1, configure, se necessário, as variáveis do repositório `FLYWAY_REDGATE_13_11_1_LINUX_X64_SHA256` e `FLYWAY_REDGATE_13_11_1_WINDOWS_X64_SHA256` com hashes confiáveis por plataforma. Sem digest oficial ou pin confiável, o CI falha intencionalmente.

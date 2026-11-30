@@ -32,7 +32,7 @@ test('ZIP preflight blocks traversal before extraction on Windows',{skip:process
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'flyway-zip-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
  const file=path.join(root,'bad.zip'),dest=path.join(root,'dest');await fs.mkdir(dest);
  const powershell=path.join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
- const script="Add-Type -AssemblyName System.IO.Compression.FileSystem; $zip=[IO.Compression.ZipFile]::Open('"+file.replace(/'/g,"''")+"',[IO.Compression.ZipArchiveMode]::Create); $null=$zip.CreateEntry('flyway-1.2.3/../escape'); $zip.Dispose()";
+ const script="$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression; Add-Type -AssemblyName System.IO.Compression.FileSystem; $zip=[IO.Compression.ZipFile]::Open('"+file.replace(/'/g,"''")+"',[System.IO.Compression.ZipArchiveMode]::Create); $null=$zip.CreateEntry('flyway-1.2.3/../escape'); $zip.Dispose()";
  const run=spawnSync(powershell,['-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(script,'utf16le').toString('base64')],{encoding:'utf8'});
  assert.equal(run.status,0,run.stderr);
  await assert.rejects(extract(file,dest,'flyway-1.2.3'));

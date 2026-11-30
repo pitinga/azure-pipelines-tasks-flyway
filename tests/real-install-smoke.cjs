@@ -4,10 +4,11 @@ const {validCache}=require('../FlywayInstaller/integrity.cjs');
 async function main(){
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'flyway-real-'));
  const version='13.11.1',edition=process.env.FLYWAY_SMOKE_EDITION||'community',cache=path.join(root,'flyway',version,process.platform+'-'+process.arch+'-'+edition);
+ const pin=edition==='redgate'?(process.env.FLYWAY_SMOKE_SHA256||''):'';
  const binary=path.join(cache,process.platform==='win32'?'flyway.cmd':'flyway');
  function run(script,extra={}){
   return new Promise((resolve,reject)=>{
-   const c=spawn(process.execPath,[script],{env:{...process.env,AGENT_TOOLSDIRECTORY:root,SYSTEM_DEFAULTWORKINGDIRECTORY:root,INPUT_FLYWAYVERSION:version,INPUT_EDITION:edition,...extra},stdio:['ignore','pipe','pipe']});
+   const c=spawn(process.execPath,[script],{env:{...process.env,AGENT_TOOLSDIRECTORY:root,SYSTEM_DEFAULTWORKINGDIRECTORY:root,INPUT_FLYWAYVERSION:version,INPUT_EDITION:edition,INPUT_SHA256:pin,...extra},stdio:['ignore','pipe','pipe']});
    let out='',err='';c.stdout.on('data',b=>out+=b);c.stderr.on('data',b=>err+=b);
    c.once('error',reject);c.once('close',code=>{console.log(out);if(err)console.error(err);code===0?resolve(out):reject(Error('Flyway task failed: '+code));});
   });
@@ -17,9 +18,9 @@ async function main(){
   if(runs.some(r=>r.status==='rejected'))throw runs.find(r=>r.status==='rejected').reason;
   assert.equal(runs.filter(r=>r.value.includes('Installing Flyway ')).length,1);
   assert.equal(runs.filter(r=>r.value.includes('cache SHA-256 integrity verified')).length,1);
-  assert.ok(await validCache(cache,binary,''));
+  assert.ok(await validCache(cache,binary,pin));
   const marker=JSON.parse(await fs.readFile(path.join(cache,'.verified-installation.json'),'utf8'));
-  assert.equal(marker.verifiedBy,'official');
+  assert.equal(marker.verifiedBy,pin?'explicit':'official');
   await run('FlywayCLI/.dist/index.cjs',{INPUT_COMMAND:'version',INPUT_FLYWAYPATH:binary});
   const report=path.join(root,'flyway-info.json');
   const opts={INPUT_COMMAND:'info',INPUT_FLYWAYPATH:binary,INPUT_URL:'jdbc:h2:mem:flyway_smoke',INPUT_USER:'sa',INPUT_PASSWORD:'',INPUT_OUTPUTTYPE:'json',INPUT_OUTPUTFILE:report};

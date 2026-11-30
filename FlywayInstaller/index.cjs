@@ -126,6 +126,7 @@ async function extract(filename, destination, root) {
     const quote = text => String(text).replace(/'/g, "''");
     const script = [
       "$ErrorActionPreference='Stop'",
+      "Add-Type -AssemblyName System.IO.Compression",
       "Add-Type -AssemblyName System.IO.Compression.FileSystem",
       "$zip=[System.IO.Compression.ZipFile]::OpenRead('"+quote(filename)+"')",
       "$dest='"+quote(destination)+"'; $root='"+quote(root)+"'",
