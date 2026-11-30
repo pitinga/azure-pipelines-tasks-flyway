@@ -6,10 +6,10 @@ variables:
 - group: Flyway-QAS
 steps:
 - checkout: self
-- task: FlywayInstaller@1
+- task: FlywayInstaller@2
   inputs:
     flywayVersion: '13.11.1'
-- task: FlywayCLI@1
+- task: FlywayCLI@2
   inputs:
     command: 'validate'
     # workingDirectory omitido: Flyway usa sua configuração padrão; adicione se quiser apontar explicitamente para pasta SQL

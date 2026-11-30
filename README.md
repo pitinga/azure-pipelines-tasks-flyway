@@ -6,8 +6,8 @@ Extensão independente para Azure DevOps Pipelines. O código executável atual 
 
 ## Tarefas
 
-- `FlywayInstaller@1`: instala Flyway Redgate ou Community (Community usa Maven antes de 11.9.0 e GitHub Releases a partir de 11.9.0). **`flywayVersion: latest`** é o padrão e busca o último release estável ao executar o job. Para PRD, **fixe a versão**.
-- `FlywayCLI@1`: comandos `validate` (padrão), `info`, `migrate`, `baseline`, `repair` e `clean` (bloqueado por padrão). `workingDirectory` e `configFile` são opcionais. Sem eles, Flyway pode descobrir `flyway.conf`/`flyway.toml` automaticamente.
+- `FlywayInstaller@2`: instala exclusivamente Flyway OSS 11.9.0 ou superior pelo GitHub Releases oficial. **`flywayVersion: latest`** é o padrão e busca o último release estável ao executar o job. Para PRD, **fixe a versão**.
+- `FlywayCLI@2`: comandos `validate` (padrão), `info`, `migrate`, `baseline`, `repair` e `clean` (bloqueado por padrão). `workingDirectory` e `configFile` são opcionais. Sem eles, Flyway pode descobrir `flyway.conf`/`flyway.toml` automaticamente.
 
 ## Duas maneiras de usar a configuração
 
@@ -17,10 +17,10 @@ Se `flyway.conf` ou `flyway.toml` estiver no diretório padrão de execução do
 
 ```yaml
 steps:
-- task: FlywayInstaller@1
+- task: FlywayInstaller@2
   inputs:
     flywayVersion: '13.11.1'
-- task: FlywayCLI@1
+- task: FlywayCLI@2
   inputs:
     command: 'validate'
 ```
@@ -52,11 +52,10 @@ steps:
   name: flywaySecure
   inputs:
     secureFile: 'flyway-qas.conf'
-- task: FlywayInstaller@1
+- task: FlywayInstaller@2
   inputs:
     flywayVersion: '13.11.1' # PRD: versão fixa; omitido = latest
-    edition: 'community' # Download oficial GitHub Releases
-- task: FlywayCLI@1
+- task: FlywayCLI@2
   inputs:
     command: 'validate'
     # workingDirectory omitido: scripts em flyway.locations dentro do Secure File
@@ -65,7 +64,7 @@ steps:
 
 O parâmetro `configFile` é necessário para Secure Files porque o Azure DevOps baixa o arquivo numa pasta temporária; o Flyway não o descobriria automaticamente. Se preferir, `workingDirectory` continua disponível para apontar explicitamente para uma pasta SQL (o que define `FLYWAY_LOCATIONS` e sobrepõe os locations do arquivo). O campo `workingDirectory` não deve ser confundido com `flyway.locations`.
 
-Depois de instalar ou reutilizar o Flyway do cache, `FlywayInstaller@1` executa **`flyway -v` no diretório padrão do pipeline**, exibe a versão efetiva e falha se o teste retornar erro.
+Depois de instalar ou reutilizar o Flyway do cache, `FlywayInstaller@2` executa **`flyway -v` no diretório padrão do pipeline**, exibe a versão efetiva e falha se o teste retornar erro.
 
 O Secure File é removido automaticamente ao finalizar o job pela task Microsoft. O `configFile` é passado ao processo Flyway por `FLYWAY_CONFIG_FILES`, não impresso no log nem lido pela própria task. Alternativamente, use `url`, `user` e `password` com variável secreta. **Não versione arquivos com credenciais.**
 
@@ -110,13 +109,10 @@ O workflow `.github/workflows/github-release.yml` e independente do Marketplace.
 
 ## 1.2.5 — instalação e CLI
 
-Lock exclusivo por versão, SO, arquitetura e edição; timeout de 15 minutos, recuperação manual de lock órfão via owner.json. O cache registra SHA-256 do pacote e de todos os arquivos (incluindo JARs/JRE); cache legado ou alterado é reinstalado. SHA-256 explícito ou digest oficial do GitHub/sidecar Maven quando disponível; sem digest oficial, exige sha256 explícito e confiável; caches sem verificação são reinstalados. Windows extrai ZIP pela API .NET. CI real em Linux, Windows e macOS. FlywayCLI aceita campos nativos opcionais (outputType, outputFile, locations, schemas, target, baselineOnMigrate, outOfOrder etc.); campos vazios não alteram defaults. commandOptions aceita flags no formato -nome=valor, não comandos adicionais ou credenciais. clean e undo exigem opt-in. outputFile explícito não sobrescreve arquivos por padrão (overwrite=true permite substituir arquivo regular independente) e é publicado atomicamente; não controla arquivos gerados implicitamente por configuração externa. Banner sem credenciais.
+Lock exclusivo por versão, SO e arquitetura; timeout de 15 minutos, recuperação manual de lock órfão via owner.json. O cache registra SHA-256 do pacote e de todos os arquivos (incluindo JARs/JRE); cache legado ou alterado é reinstalado. SHA-256 explícito ou digest oficial do GitHub Releases quando disponível; sem digest oficial, exige sha256 explícito e confiável; caches sem verificação são reinstalados. Windows extrai ZIP pela API .NET. CI real em Linux e Windows; macOS temporariamente suspenso conforme política do projeto. FlywayCLI aceita campos nativos opcionais (outputType, outputFile, locations, schemas, target, baselineOnMigrate, outOfOrder etc.); campos vazios não alteram defaults. commandOptions aceita flags no formato -nome=valor, não comandos adicionais ou credenciais. clean exige opt-in. outputFile explícito não sobrescreve arquivos por padrão (overwrite=true permite substituir arquivo regular independente) e é publicado atomicamente; não controla arquivos gerados implicitamente por configuração externa. Banner sem credenciais.
 
 ### Trusted Publishing
 
 Configure a confiança OIDC do GitHub no publisher/extension Marketplace com environment marketplace-production, e execute o workflow manual publish-marketplace.yml em modo oidc-probe antes da autorização de publish-oidc. A publicação usa exclusivamente OIDC; publish-oidc é o modo padrão e oidc-probe é diagnóstico. O VSIX publicado é o mesmo da GitHub Release aprovada, validado por SHA-256 e proveniência do CI. Não recria tags/releases. O probe não comprova permissão de escrita.
 
-
-### Verificação SHA-256 da edição Redgate
-
-A edição Redgate permanece como padrão. A documentação oficial do fornecedor anuncia MD5 e SHA-1; caso o endpoint SHA-256 não exista para a distribuição escolhida, informe `sha256` obtido de uma fonte independente confiável. Não calcule o valor esperado a partir do mesmo arquivo não verificado, nem substitua SHA-256 por SHA-1/MD5. O CI exige download real e verificado das duas edições. Para o smoke Redgate 13.11.1, configure, se necessário, as variáveis do repositório `FLYWAY_REDGATE_13_11_1_LINUX_X64_SHA256` e `FLYWAY_REDGATE_13_11_1_WINDOWS_X64_SHA256` com hashes confiáveis por plataforma. Sem digest oficial ou pin confiável, o CI falha intencionalmente.
+Esta extensão é independente, não oficial e licenciada sob MIT. O Flyway OSS é um projeto distinto, sob Apache-2.0, baixado diretamente do repositório oficial [flyway/flyway](https://github.com/flyway/flyway). A extensão não inclui a distribuição do Flyway. Para migrar de versões antigas, use `FlywayInstaller@2` e `FlywayCLI@2` e remova o antigo parâmetro `edition`. O executável externo, se informado em `flywayPath`, deve ser Flyway OSS.

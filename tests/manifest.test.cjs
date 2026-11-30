@@ -96,3 +96,14 @@ test('Legado TypeScript e arquivos de build obsoletos foram removidos',()=>{
  for(const name of ['FlywayInstaller/src','FlywayCLI/src','FlywayInstaller/tsconfig.json','FlywayCLI/tsconfig.json','FlywayInstaller/.env-sample','FlywayCLI/.env-sample','FlywayInstaller/icon.png','FlywayCLI/icon.png','vss-extension-icon.png'])
   assert.equal(fs.existsSync(path.join(root,name)),false,name);
 });
+
+test('OSS-only distribution and listing contract',()=>{
+ const installer=require('../FlywayInstaller/task.json'),cli=require('../FlywayCLI/task.json'),manifest=require('../vss-extension.json');
+ assert.equal(manifest.name,'Flyway OSS - Database Migration Tasks');
+ assert.ok(!installer.inputs.some(i=>i.name==='edition'));
+ assert.ok(!cli.inputs.some(i=>i.name==='allowUndo'));
+ const forbidden=new RegExp(['red','gate'].join('[- ]?'),'i');
+ for(const name of ['vss-extension.json','overview.md','README.md','FlywayInstaller/task.json','FlywayInstaller/index.cjs','FlywayCLI/task.json','FlywayCLI/index.cjs','shared/runtime.cjs','.github/workflows/build-vsix.yml','docs/USO-DA-EXTENSAO.md','FlywayInstaller/README.md','FlywayCLI/README.md','examples/azure-pipelines-secure-file.yml']){
+  assert.doesNotMatch(fs.readFileSync(path.join(root,name),'utf8'),forbidden,name);
+ }
+});
