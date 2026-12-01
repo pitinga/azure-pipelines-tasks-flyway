@@ -50,3 +50,15 @@ test('official SHA-256 source validates OSS asset digest',async()=>{
  assert.equal(await officialChecksum(version,url,async()=>JSON.stringify({assets:[{...asset,digest:null}]})),null);
  assert.throws(()=>r.validateOptions(['-outputFile']),/exige/);
 });
+
+test('Flyway banner parses version and aligns absolute path without exposing extra version output',()=>{
+ const {parseFlywayVersion,versionBanner}=require('../shared/runtime.cjs');
+ const assert=require('node:assert/strict'),path=require('node:path');
+ assert.equal(parseFlywayVersion('Flyway OSS Edition 13.11.1\nMore details'),'13.11.1');
+ assert.equal(parseFlywayVersion('Flyway 13.11.1'),'13.11.1');
+ assert.equal(parseFlywayVersion('unrecognized output'),'unknown');
+ const file=path.resolve('flyway.cmd'),lines=versionBanner([['Flyway Version','13.11.1'],['Flyway Path',file]]).split('\n');
+ assert.equal(lines[0],'='.repeat(78));assert.equal(lines.at(-1),lines[0]);assert.equal(lines[1].indexOf(':'),lines[2].indexOf(':'));assert.ok(lines[2].endsWith(file));
+ assert.equal(require('../FlywayInstaller/task.json').author,'Abner Pitinga');
+ assert.equal(require('../FlywayCLI/task.json').author,'Abner Pitinga');
+});
