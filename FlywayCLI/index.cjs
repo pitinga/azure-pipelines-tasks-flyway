@@ -5,7 +5,7 @@ const os = require('node:os');
 const { spawn,spawnSync } = require('node:child_process');
 const {randomUUID}=require('node:crypto');
 const { getInput, optionalPathInput, requiredInput, boolInput, taskFail, taskSuccess, parseOptions,
-  validateOptions, flywayLocation, commandAllowed, findOnPath, nativeOptions, banner } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
+  validateOptions, flywayLocation, commandAllowed, findOnPath, nativeOptions, parseFlywayVersion, versionBanner } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
 
 function invocation(file,args) {
   // .cmd wrappers require a Windows command interpreter; PowerShell receives only a
@@ -15,7 +15,7 @@ function invocation(file,args) {
   if (process.platform === 'win32' && /\.(?:cmd|bat)$/i.test(file)) {
     const json = JSON.stringify({ file, args });
     const payload = Buffer.from(json, 'utf8').toString('base64');
-    const script = `$p = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${payload}')) | ConvertFrom-Json; $exe = [string]$p.file; $argv = [string[]]@($p.args); & $exe @argv; exit $LASTEXITCODE`;
+    const script = `$ProgressPreference='SilentlyContinue'; $p = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${payload}')) | ConvertFrom-Json; $exe = [string]$p.file; $argv = [string[]]@($p.args); & $exe @argv; exit $LASTEXITCODE`;
     executable = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
     argv = ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')];
   }
@@ -43,7 +43,8 @@ async function run() {
     throw new Error(`Diretório de scripts inexistente: ${directory}`);
   }
   const supplied = optionalPathInput('flywayPath');
-  const executable = supplied || findOnPath('flyway');
+  const found = supplied || findOnPath('flyway');
+  const executable = found ? path.resolve(found) : '';
   if (!executable || !fs.existsSync(executable)) throw new Error('Flyway não encontrado. Execute a task FlywayInstaller antes de FlywayCLI ou configure flywayPath.');
   const configFile = optionalPathInput('configFile');
   // Never print configuration paths or credentials.
@@ -103,8 +104,8 @@ async function run() {
   console.log(`Executando Flyway: ${command}; diretório: ${directory}`);
   const call=invocation(executable,['-v']);
   const probe=spawnSync(call.executable,call.argv,{cwd:directory,encoding:'utf8',timeout:30000,maxBuffer:1024*1024,shell:false,windowsHide:true});
-  const actual=probe.status===0?String(probe.stdout).match(/Flyway[^\r\n]*?\b(\d+\.\d+\.\d+(?:[-.][A-Za-z0-9]+)?)\b/i)?.[1]:null;
-  banner(require('./task.json'),actual);
+  const actual=probe.status===0?parseFlywayVersion(probe.stdout):'unknown';
+  console.log(versionBanner([['Flyway Version',actual],['Flyway Path',executable],['Node.js Version',process.versions.node],['Azure Pipelines Agent',process.env.AGENT_VERSION||'unknown']]));
   try {
     const operation=command==='help'?'-?':command==='version'?'-v':command;
     await invoke(executable, [...args,operation], { cwd: directory, env });

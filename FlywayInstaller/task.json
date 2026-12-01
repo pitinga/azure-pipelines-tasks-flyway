@@ -5,7 +5,7 @@
     "Release"
   ],
   "minimumAgentVersion": "4.265.1",
-  "author": "Pitinga",
+  "author": "Abner Pitinga",
   "execution": {
     "Node24": {
       "target": "index.cjs"
@@ -18,7 +18,7 @@
   "version": {
     "Major": 1,
     "Minor": 2,
-    "Patch": 2
+    "Patch": 3
   },
   "instanceNameFormat": "Instalar Flyway $(flywayVersion)",
   "inputs": [

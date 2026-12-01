@@ -7,8 +7,8 @@ const crypto = require('node:crypto');
 const {Transform}=require('node:stream');
 const {withInstallLock,sha256,writeMarker,validCache,validateTar}=require('./integrity.cjs');
 const { pipeline } = require('node:stream/promises');
-const { spawn } = require('node:child_process');
-const { getInput, requiredInput, taskFail, taskSuccess, versionCheck, releaseVersion, target, downloadUrl, banner, escapeLogging } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
+const { spawn, spawnSync } = require('node:child_process');
+const { getInput, requiredInput, taskFail, taskSuccess, versionCheck, releaseVersion, target, downloadUrl, parseFlywayVersion, versionBanner, escapeLogging } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
 
 async function resolveVersion(inputVersion) {
   if (inputVersion !== 'latest') return versionCheck(inputVersion);
@@ -40,7 +40,7 @@ async function exec(file, args, options = {}) {
     child.once('close', (code) => code === 0 ? resolve() : reject(new Error(`Falha ao executar ${path.basename(file)} (exit ${code}).`)));
   });
 }
-async function verifyInstalledFlyway(binary) {
+async function verifyInstalledFlyway(binary, expected) {
   // The version check runs with the pipeline's default working directory.
   const directory = path.resolve(process.env.SYSTEM_DEFAULTWORKINGDIRECTORY ||
     process.env.BUILD_SOURCESDIRECTORY || process.cwd());
@@ -51,15 +51,20 @@ async function verifyInstalledFlyway(binary) {
   let args = ['-v'];
   if (process.platform === 'win32' && /\.(cmd|bat)$/i.test(binary)) {
     // PowerShell executes Windows .cmd safely, without constructing shell arguments.
-    const script = `& '${binary.replace(/'/g, "''")}' -v; exit $LASTEXITCODE`;
+    const script = `$ProgressPreference='SilentlyContinue'; & '${binary.replace(/'/g, "''")}' -v; exit $LASTEXITCODE`;
     executable = path.join(process.env.SystemRoot || 'C:\\Windows',
       'System32','WindowsPowerShell','v1.0','powershell.exe');
     args = ['-NoProfile','-NonInteractive','-EncodedCommand',
       Buffer.from(script,'utf16le').toString('base64')];
   }
   console.log(`Testando instalação a partir de ${directory}: flyway -v`);
-  await exec(executable, args, { cwd: directory });
-  console.log('Verificação da versão do Flyway concluída.');
+  const result=spawnSync(executable,args,{cwd:directory,encoding:'utf8',timeout:120000,maxBuffer:1024*1024,shell:false,windowsHide:true,stdio:['ignore','pipe','pipe']});
+  if(result.stderr)process.stderr.write(result.stderr);
+  if(result.error)throw result.error;
+  if(result.status!==0)throw Error('Flyway version check failed (exit '+result.status+').');
+  const actual=parseFlywayVersion(result.stdout);
+  if(actual==='unknown'||(expected!==undefined&&actual!==expected))throw Error('Flyway version mismatch: expected '+expected+', found '+actual+'.');
+  return actual;
 }
 function authorized(url){
  const u=new URL(url);
@@ -117,6 +122,7 @@ async function extract(filename, destination, root) {
     const quote = text => String(text).replace(/'/g, "''");
     const script = [
       "$ErrorActionPreference='Stop'",
+      "$ProgressPreference='SilentlyContinue'",
       "Add-Type -AssemblyName System.IO.Compression",
       "Add-Type -AssemblyName System.IO.Compression.FileSystem",
       "$zip=[System.IO.Compression.ZipFile]::OpenRead('"+quote(filename)+"')",
@@ -145,14 +151,13 @@ async function run() {
   if (wantedHash && !/^[a-f0-9]{64}$/i.test(wantedHash)) throw new Error('sha256 deve ter 64 caracteres hexadecimais.');
   const url=downloadUrl(version);
   const { executableSuffix } = target();
-  const toolsDir = process.env.AGENT_TOOLSDIRECTORY || path.join(os.homedir(), '.flyway-agent-tools');
+  const toolsDir = path.resolve(process.env.AGENT_TOOLSDIRECTORY || path.join(os.homedir(), '.flyway-agent-tools'));
   const cache = path.join(toolsDir, 'flyway', version, `${process.platform}-${process.arch}-oss`);
   const binary = path.join(cache, `flyway${executableSuffix}`);
-  await withInstallLock(cache,async()=>{
+  const actual=await withInstallLock(cache,async()=>{
     if(await validCache(cache,binary,wantedHash)){
       console.log('Flyway cache SHA-256 integrity verified.');
-      await verifyInstalledFlyway(binary);
-      return;
+      return await verifyInstalledFlyway(binary,version);
     }
     const official=await officialChecksum(version,url);
     if(wantedHash&&official&&wantedHash.toLowerCase()!==official)throw Error('Explicit SHA-256 conflicts with official checksum.');
@@ -171,15 +176,15 @@ async function run() {
       if(!fs.lstatSync(source).isDirectory()||!fs.lstatSync(stagedBinary).isFile())throw Error('Invalid Flyway distribution.');
       if(process.platform!=='win32')fs.chmodSync(stagedBinary,0o755);
       await writeMarker(source,archiveHash,wantedHash?'explicit':'official');
-      await verifyInstalledFlyway(stagedBinary);
+      const verified=await verifyInstalledFlyway(stagedBinary,version);
       fs.rmSync(cache,{recursive:true,force:true});
       fs.renameSync(source,cache);
+      return verified;
     }finally{fs.rmSync(temp,{recursive:true,force:true});}
   });
-  banner(require('./task.json'),version);
+  console.log(versionBanner([['Flyway Version',actual],['Flyway Path',binary]]));
   console.log('##vso[task.setvariable variable=FLYWAY_VERSION;]'+version);
   console.log(`##vso[task.prependpath]${escapeLogging(path.dirname(binary))}`);
-  console.log(`Flyway preparado: ${binary}`);
   return binary;
 }
 if (require.main === module) run().then(taskSuccess).catch(taskFail);

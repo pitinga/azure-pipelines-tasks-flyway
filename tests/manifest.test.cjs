@@ -8,9 +8,9 @@ test('manifest Node24 and IDs', () => {
  assert.equal(manifest.publisher,'pitinga');
  assert.equal(manifest.public,true);
  assert.equal(manifest.id,'pitinga-database-migration-tasks');
- assert.equal(manifest.version,'1.2.5');
- assert.deepEqual(tasks.find(t=>t.name==='FlywayInstaller').version,{Major:1,Minor:2,Patch:2});
- assert.deepEqual(tasks.find(t=>t.name==='FlywayCLI').version,{Major:1,Minor:2,Patch:3});
+ assert.equal(manifest.version,'1.2.6');
+ assert.deepEqual(tasks.find(t=>t.name==='FlywayInstaller').version,{Major:1,Minor:2,Patch:3});
+ assert.deepEqual(tasks.find(t=>t.name==='FlywayCLI').version,{Major:1,Minor:2,Patch:4});
  assert.deepEqual(tasks.find(t=>t.name==='FlywayInstaller').inputs.map(x=>x.name),['flywayVersion','sha256']);
  assert.ok(!Object.hasOwn(tasks.find(t=>t.name==='FlywayCLI').inputs.find(x=>x.name==='command').options,'undo'));
  assert.equal(new Set(tasks.map(x=>x.id)).size,2);

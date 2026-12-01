@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "pitinga-database-migration-tasks",
   "name": "Flyway OSS - Database Migration Tasks",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "publisher": "pitinga",
   "targets": [
     {

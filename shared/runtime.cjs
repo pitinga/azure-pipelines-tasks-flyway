@@ -116,9 +116,13 @@ function nativeOptions(read=getInput){
  }
  return validateOptions(args);
 }
-function banner(spec,version){
- const v=spec.version;
- console.log(['==================================================','Azure Pipelines Flyway Task : '+spec.name,'Task Version                : '+[v.Major,v.Minor,v.Patch].join('.'),'Flyway CLI                  : '+(version||'unknown'),'Node.js                     : '+process.versions.node,'Azure Pipelines Agent       : '+(process.env.AGENT_VERSION||'unknown'),'=================================================='].join('\n'));
+function parseFlywayVersion(stdout){
+ return String(stdout||'').match(/^\s*Flyway[^\r\n]*?\b(\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?)\b/im)?.[1]||'unknown';
+}
+function versionBanner(fields){
+ const divider='='.repeat(78);
+ const safe=value=>String(value).replace(/[\x00-\x1f\x7f]/g,c=>JSON.stringify(c).slice(1,-1));
+ return [divider,...fields.map(([label,value])=>label.padEnd(21)+' : '+safe(value)),divider].join('\n');
 }
 function flywayLocation(directory) { return `filesystem:${path.resolve(directory)}`; }
 function commandAllowed(command, allowClean = false) {
@@ -138,4 +142,4 @@ function findOnPath(name, envPath = process.env.PATH || '', platform = process.p
 }
 module.exports = { getInput, optionalPathInput, requiredInput, boolInput, escapeLogging, taskFail, taskSuccess,
   versionCheck, releaseVersion, target, downloadUrl, parseOptions, validateOptions, flywayLocation,
-  commandAllowed, findOnPath, nativeOptions, nativeFields, banner };
+  commandAllowed, findOnPath, nativeOptions, nativeFields, parseFlywayVersion, versionBanner };

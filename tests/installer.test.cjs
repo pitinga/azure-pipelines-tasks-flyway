@@ -23,7 +23,7 @@ test('Installer runs flyway -v in pipeline cwd, prints version', {skip:process.p
  const {proc,info,working}=await runWithMockFlyway(0);
  assert.equal(proc.status,0,proc.stdout+proc.stderr);
  assert.deepEqual(info,{cwd:working,args:['-v']});
- assert.match(proc.stdout,/Flyway 13\.11\.1/);
+ assert.match(proc.stdout,/Flyway Version\s+: 13\.11\.1/);assert.match(proc.stdout,/Flyway Path\s+:/);assert.match(proc.stdout,/={78}/);
  assert.match(proc.stdout,/task.prependpath/);
 });
 test('Installer fails if flyway -v exits with error', {skip:process.platform==='win32'},async()=>{
