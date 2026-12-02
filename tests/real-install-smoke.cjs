@@ -37,6 +37,26 @@ async function main(){
   const auditReport=JSON.parse(await fs.readFile(path.join(root,auditDirs[0],'audit.json'),'utf8'));
   assert.equal(auditReport.passed,true);
   assert.equal(auditReport.counts.failed,0);
+  // Validate both real gates before and after an actual migration, then detect checksum drift.
+  const migrations=path.join(root,'migrations');
+  await fs.mkdir(migrations);
+  const migration=path.join(migrations,'V1__create_audit_test.sql');
+  await fs.writeFile(migration,'CREATE TABLE audit_test (id INTEGER PRIMARY KEY);');
+  const jdbc='jdbc:h2:file:'+path.join(root,'audit-db').replace(/\\/g,'/');
+  const auditOpts={INPUT_FLYWAYPATH:binary,INPUT_URL:jdbc,INPUT_USER:'sa',INPUT_PASSWORD:'',INPUT_WORKINGDIRECTORY:migrations,INPUT_REPORTDIRECTORY:root,INPUT_FAILONINVALID:'true',INPUT_FAILONPENDING:'false'};
+  const before=await run('FlywayOSSAudit/.dist/index.cjs',auditOpts);
+  assert.match(before,/pendingCount;isOutput=true;\]1/);
+  await assert.rejects(run('FlywayOSSAudit/.dist/index.cjs',{...auditOpts,INPUT_FAILONPENDING:'true'}),/Flyway task failed/);
+  await run('FlywayOSSExecute/.dist/index.cjs',{INPUT_FLYWAYPATH:binary,INPUT_URL:jdbc,INPUT_USER:'sa',INPUT_PASSWORD:'',INPUT_WORKINGDIRECTORY:migrations,INPUT_COMMAND:'migrate'});
+  const after=await run('FlywayOSSAudit/.dist/index.cjs',{...auditOpts,INPUT_FAILONPENDING:'true'});
+  assert.match(after,/pendingCount;isOutput=true;\]0/);
+  assert.match(after,/auditPassed;isOutput=true;\]true/);
+  await fs.writeFile(migration,'CREATE TABLE audit_test (id INTEGER PRIMARY KEY, changed INTEGER);');
+  await assert.rejects(run('FlywayOSSAudit/.dist/index.cjs',auditOpts),/Flyway task failed/);
+  const drift=await run('FlywayOSSAudit/.dist/index.cjs',{...auditOpts,INPUT_FAILONINVALID:'false'});
+  assert.match(drift,/validationSuccessful;isOutput=true;\]false/);
+  assert.match(drift,/invalidCount;isOutput=true;\]1/);
+  console.log('PASS: real pending gate, successful migrate, post-deployment audit and checksum drift');
   console.log('PASS: real Flyway OSS audit on isolated H2, JSON/Markdown and output variables');
   console.log('PASS: real info against isolated in-memory H2 and native JSON report no-clobber');
   console.log('PASS: real concurrent Flyway installation, full SHA-256 inventory, cache reuse and CLI handler');

@@ -62,7 +62,7 @@ The three tasks have new GUIDs and begin at 0.1.0. Replace `FlywayInstaller@1` w
 
 The current executable implementation was substantially reimplemented in JavaScript for Node.js 24, taking the MIT-licensed [Azure Pipelines Flyway Tasks project by Mathieu Filotto](https://github.com/mfilotto/azure-pipelines-tasks-flyway) as its historical starting point. The original copyright and license notice are retained in LICENSE. The extension is independently maintained and is not affiliated with the original author or the Flyway maintainers.
 
-The original repository's default branch last recorded a commit on 13 February 2020; its task manifests declared the legacy Node handler. The need to replace Node.js 6 with a supported Azure Pipelines runtime motivated this work. This is a repository observation, not a claim about the last Marketplace update or the behavior of every agent.
+The original repository's default branch last recorded a commit on 13 February 2020; its task manifests declared the legacy Node handler. The need to replace Node.js 6 with a supported Azure Pipelines runtime motivated this work. See [Microsoft's guidance on Node.js runners for Azure Pipelines tasks](https://learn.microsoft.com/en-us/azure/devops/pipelines/agents/nodejs-runners?view=azure-devops). This is a repository observation, not a claim about the last Marketplace update or the behavior of every agent.
 
 ```powershell
 npm test

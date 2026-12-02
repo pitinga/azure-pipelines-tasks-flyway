@@ -4,9 +4,9 @@ const {spawnSync}=require('node:child_process');
 const {getInput,optionalPathInput,boolInput,taskFail,taskSuccess,escapeLogging,findOnPath,flywayLocation,invocation,validateOptions,parseFlywayVersion,versionBanner}=require(fs.existsSync(path.join(__dirname,'runtime.cjs'))?'./runtime.cjs':'../shared/runtime.cjs');
 const fields=['locations','schemas','defaultSchema','table','environment','encoding','configFileEncoding','sqlMigrationPrefix','repeatableSqlMigrationPrefix','sqlMigrationSeparator','sqlMigrationSuffixes','connectRetries','connectRetriesInterval'];
 const pendingStates=new Set(['pending','outdated']);
-const appliedStates=new Set(['success','baseline','out of order','superseded','deleted','undone']);
+const appliedStates=new Set(['success','baseline','out of order','outoforder','superseded']);
 const failedStates=new Set(['failed','failed (missing)','failed (future)']);
-const knownOther=new Set(['above target','below baseline','ignored','missing','future','available','out of order','outoforder']);
+const knownOther=new Set(['above target','below baseline','ignored','missing','future','available','deleted','undone']);
 function executeJson(file,args,command,options,launch=spawnSync){
  if(!['info','validate'].includes(command))throw Error('Audit only permits info and validate.');
  const call=invocation(file,[...args,'-outputType=json','-outputLogsInJson=false',command]);
@@ -61,7 +61,7 @@ function run(){
  if(explicit)env.FLYWAY_LOCATIONS=flywayLocation(cwd);
  for(const [input,key] of [['url','FLYWAY_URL'],['user','FLYWAY_USER'],['password','FLYWAY_PASSWORD']]){const v=getInput(input);if(v)env[key]=v;}
  const args=validateOptions(fields.flatMap(name=>{const v=getInput(name);return v?['-'+name+'='+v]:[];}));
- // Force unfiltered JSON and prevent configured output files from receiving raw DB metadata.
+ // Force JSON and prevent configured output files from receiving raw DB metadata.
  // Explicit CLI options override environment/config values.
  args.push('-outputFile=');
  const policy={failOnInvalid:boolInput('failOnInvalid',true),failOnPending:boolInput('failOnPending',false)};

@@ -135,7 +135,7 @@ Na 1.3.0, o log informa apenas se `configFile` e `workingDirectory` foram **info
 | `configFile não é um arquivo acessível` | `DownloadSecureFile@1` no mesmo job e valor `$(flywaySecure.secureFilePath)` correto. |
 | `Flyway não encontrado` | Executar Installer antes ou definir `flywayPath`; no mesmo job. |
 | Falha em `latest` | Liberar HTTPS a `api.github.com`, conferir proxy e rate limit; ou fixar versão. |
-| 404 durante download | Arquivo/versão da distribuição pode não existir; confirmar edição e plataforma. |
+| 404 durante download | Arquivo/versão da distribuição pode não existir; confirmar versão OSS e plataforma. |
 | Falha JDBC | DNS, firewall, VNet, porta, SQL login, driver e certificado. |
 | Falha `validate` | Verifique mudanças em migrations aplicadas e histórico antes de cogitar `repair`. |
 | `clean bloqueado` | Comportamento intencional para evitar exclusões acidentais. |
