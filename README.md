@@ -1,118 +1,73 @@
-# Flyway Tasks para Azure DevOps — v1.2.3
+# Database Migration Tasks for Flyway OSS
 
-Extensão independente para Azure DevOps Pipelines. O código executável atual foi reimplementado em JavaScript/Node24, tomando como ponto de partida o projeto MIT de Mathieu Filotto. O código TypeScript legado foi removido; a atribuição original é preservada na licença.
+Independent MIT-licensed Azure Pipelines extension for the **Open Source Software (OSS) distribution of Flyway**. Three Node.js 24 tasks install, execute and audit database migrations in YAML pipelines and Classic Releases. Not an official Flyway extension.
 
-> **Leia o [Guia completo do usuário](docs/USO-DA-EXTENSAO.md):** documentação de todos os parâmetros, exemplos JDBC, senhas, Secure Files, versionamento e troubleshooting.
+| Task | Purpose |
+| --- | --- |
+| `FlywayOSSInstaller@0` | Install the official OSS distribution with SHA-256 verification, verified cache and concurrent-installation lock. |
+| `FlywayOSSExecute@0` | Run native commands with secure configuration and protected report output. |
+| `FlywayOSSAudit@0` | Run info and validate, produce sanitized reports and apply migration quality gates. |
 
-## Tarefas
-
-- `FlywayInstaller@1`: instala exclusivamente Flyway OSS 11.9.0 ou superior pelo GitHub Releases oficial. **`flywayVersion: latest`** é o padrão e busca o último release estável ao executar o job. Para PRD, **fixe a versão**.
-- `FlywayCLI@1`: comandos `validate` (padrão), `info`, `migrate`, `baseline`, `repair` e `clean` (bloqueado por padrão). `workingDirectory` e `configFile` são opcionais. Sem eles, Flyway pode descobrir `flyway.conf`/`flyway.toml` automaticamente.
-
-## Duas maneiras de usar a configuração
-
-### Opção 1: descoberta automática (ambos os parâmetros opcionais)
-
-Se `flyway.conf` ou `flyway.toml` estiver no diretório padrão de execução do pipeline, basta:
+## Quick start
 
 ```yaml
 steps:
-- task: FlywayInstaller@1
+- task: FlywayOSSInstaller@0
   inputs:
     flywayVersion: '13.11.1'
-- task: FlywayCLI@1
+- task: FlywayOSSAudit@0
+  name: preAudit
   inputs:
-    command: 'validate'
+    failOnInvalid: true
+    failOnPending: false
+- task: FlywayOSSExecute@0
+  inputs:
+    command: migrate
+- task: FlywayOSSAudit@0
+  name: postAudit
+  inputs:
+    failOnPending: true
 ```
 
-Configure a pasta dos scripts SQL em `flyway.locations=filesystem:database/sql` (CONF)
-ou em `[flyway] locations = ["filesystem:database/sql"]` (TOML).
-Evite colocar senhas no arquivo versionado: use uma variável secreta (`password: '$(DbPassword)'`)
-ou um Secure File. Sem `workingDirectory`, não há override de `FLYWAY_LOCATIONS`.
+Use trusted flyway.conf or flyway.toml in the working directory, Azure Pipelines secret variables, or DownloadSecureFile@1 with `configFile: $(flywaySecure.secureFilePath)`. Never embed credentials in YAML or commandOptions.
 
-### Opção 2: Secure File no Azure DevOps
+## Installation and execution
 
-## Conexão segura com banco — método Secure File
+- Flyway OSS 11.9.0 or newer, downloaded from the official [Flyway project](https://github.com/flyway/flyway); no distribution bundled in VSIX.
+- `flywayVersion: latest` resolves the latest stable version. Pin a version for reproducible deployments. The installer requires the official SHA-256 or an explicitly supplied trusted checksum and verifies the full cached installation.
+- Native commands: validate (default), info, migrate, baseline, repair, clean, help and version. Clean requires explicit `allowClean: true` and remains subject to native protection.
+- Optional workingDirectory and configFile, native CLI options and no-clobber outputFile handling.
+- Node.js 24 task handler; Azure Pipelines agent >= 4.265.1.
 
-1. Crie, fora do repositório, um arquivo `flyway-qas.conf` com o endereço do banco, usuário e senha.
-2. Faça upload em **Pipelines → Library → Secure files**, autorizando explicitamente o pipeline.
-3. Use `DownloadSecureFile@1` para obter o arquivo e repassar seu caminho em `configFile`.
+## Migration audit
 
-Exemplo do arquivo (a senha abaixo é apenas ilustrativa — a real fica **somente** no Secure File):
+The audit invokes only `info` and `validate`, using native JSON. It reports applied, pending (including outdated repeatables), failed, other and unknown states. Validation explicitly allows pending migrations; `failOnPending: true` enforces the post-deployment gate. Invalid findings fail by default (`failOnInvalid: true`); failed or unknown states and operational failures always fail. No raw DB output, credentials or migration paths are included in the report. Each run writes audit.json and audit.md into a unique subdirectory under reportDirectory, Build.ArtifactStagingDirectory or Agent.TempDirectory (OS temp fallback). Markdown is uploaded as a pipeline summary.
 
-```properties
-flyway.url=jdbc:sqlserver://sql-qas.exemplo.local:1433;databaseName=MinhaBase;encrypt=true;trustServerCertificate=false
-flyway.user=usuario_deploy
-flyway.password=SENHA_REAL_SOMENTE_NO_SECURE_FILE
-```
+Outputs: auditPassed, validationSuccessful, pendingCount, failedCount, invalidCount, reportDirectory. Use a named task and normal Azure Pipelines output-variable syntax. Audit does not invoke migrate, repair or clean; use trusted configuration, no info filters, and a read-only DB identity where possible. Flyway callbacks can execute custom code; the audit is not a database read-only enforcement boundary.
 
-```yaml
-steps:
-- task: DownloadSecureFile@1
-  name: flywaySecure
-  inputs:
-    secureFile: 'flyway-qas.conf'
-- task: FlywayInstaller@1
-  inputs:
-    flywayVersion: '13.11.1' # PRD: versão fixa; omitido = latest
-- task: FlywayCLI@1
-  inputs:
-    command: 'validate'
-    # workingDirectory omitido: scripts em flyway.locations dentro do Secure File
-    configFile: '$(flywaySecure.secureFilePath)'
-```
+## Upgrade to 1.3.0
 
-O parâmetro `configFile` é necessário para Secure Files porque o Azure DevOps baixa o arquivo numa pasta temporária; o Flyway não o descobriria automaticamente. Se preferir, `workingDirectory` continua disponível para apontar explicitamente para uma pasta SQL (o que define `FLYWAY_LOCATIONS` e sobrepõe os locations do arquivo). O campo `workingDirectory` não deve ser confundido com `flyway.locations`.
+The three tasks have new GUIDs and begin at 0.1.0. Replace `FlywayInstaller@1` with `FlywayOSSInstaller@0` and `FlywayCLI@1` with `FlywayOSSExecute@0` in existing pipelines. Replace old tasks in Classic Release definitions as well. The extension publisher and ID remain unchanged. Old task identities are not distributed in 1.3.0; existing pipelines need explicit migration.
 
-Depois de instalar ou reutilizar o Flyway do cache, `FlywayInstaller@1` executa **`flyway -v` no diretório padrão do pipeline**, exibe a versão efetiva e falha se o teste retornar erro.
+## Documentation and support
 
-O Secure File é removido automaticamente ao finalizar o job pela task Microsoft. O `configFile` é passado ao processo Flyway por `FLYWAY_CONFIG_FILES`, não impresso no log nem lido pela própria task. Alternativamente, use `url`, `user` e `password` com variável secreta. **Não versione arquivos com credenciais.**
+- [Complete user guide](docs/USO-DA-EXTENSAO.md)
+- [Secure File example](examples/azure-pipelines-secure-file.yml)
+- [Secret variables example](examples/azure-pipelines-variables.yml)
+- [Automatic configuration](examples/azure-pipelines-auto-config.yml)
+- [GitHub Releases](https://github.com/pitinga/azure-pipelines-tasks-flyway/releases)
+- [Issue tracker](https://github.com/pitinga/azure-pipelines-tasks-flyway/issues)
 
-## Testes e VSIX
+## Development, provenance and publication
 
-Requer **Node.js >=24** para desenvolvimento/build local e **Azure Pipelines Agent >=4.265.1**, usando exclusivamente o executor `Node24`. Os workflows do GitHub Actions utilizam Actions v7 com Node 24.
+The current executable implementation was substantially reimplemented in JavaScript for Node.js 24, taking the MIT-licensed [Azure Pipelines Flyway Tasks project by Mathieu Filotto](https://github.com/mfilotto/azure-pipelines-tasks-flyway) as its historical starting point. The original copyright and license notice are retained in LICENSE. The extension is independently maintained and is not affiliated with the original author or the Flyway maintainers.
+
+The original repository's default branch last recorded a commit on 13 February 2020; its task manifests declared the legacy Node handler. The need to replace Node.js 6 with a supported Azure Pipelines runtime motivated this work. See [Microsoft's guidance on Node.js runners for Azure Pipelines tasks](https://learn.microsoft.com/en-us/azure/devops/pipelines/agents/nodejs-runners?view=azure-devops). This is a repository observation, not a claim about the last Marketplace update or the behavior of every agent.
 
 ```powershell
-npm run test
-npm run build
-npm run package
+npm test
+npm run package:vsix
+npm run verify:vsix
 ```
 
-O manifesto utiliza o publisher `pitinga`. O pacote gerado no GitHub Releases é um pré-lançamento técnico; a publicação no Visual Studio Marketplace requer credenciais/permissões do publisher. A nova extensão possui IDs de task próprios e **não substitui automaticamente** a extensão antiga `mfilotto`. Teste a instalação e migrations em ambiente DEV/QAS antes de PRD.
-
-## Exemplos
-
-- [Pipeline com descoberta automática de flyway.conf/toml](examples/azure-pipelines-auto-config.yml)
-- [Pipeline usando Secure File](examples/azure-pipelines-secure-file.yml)
-- [Pipeline usando variável secreta](examples/azure-pipelines-variables.yml)
-- [Arquivo flyway.conf de exemplo](examples/flyway.conf.example)
-- [Arquivo flyway.toml de exemplo](examples/flyway.toml.example)
-- [Guia completo: todos os inputs e solução de problemas](docs/USO-DA-EXTENSAO.md)
-
-## Versionamento e GitHub Releases
-
-O GitHub Release e independente do Marketplace: `github-release.yml` exige CI aprovado, usa o VSIX validado e cria tag imutavel `vX.Y.Z` e release publica. O Marketplace sera tratado separadamente; tags e releases historicas nao sao modificadas.
-
-A workflow de build publica o artifact GitHub Actions com nome variável de acordo com a versão do manifesto, evitando pré-releases antigas contendo pacotes de versões novas. GitHub Releases podem ser publicas mesmo sem disponibilidade no Marketplace.
-
-## Branch principal
-
-A branch principal do projeto é `main`. Novos pull requests, builds de validação e o fluxo de publicação no Marketplace utilizam `main`. As tags de versões anteriores permanecem imutáveis, incluindo `v1.2.2`.
-
-### Integridade do pacote 1.2.3
-
-O VSIX inclui explicitamente o arquivo `LICENSE` (MIT, incluindo a atribuição ao projeto de Mathieu Filotto) e o CI verifica os bytes da licença empacotada. A versão 1.2.3 é uma preparação técnica e **não foi enviada ao Marketplace**; a extensão 1.2.2 continua `Unpublished & Locked` até decisão da Microsoft.
-
-## GitHub Releases padronizadas
-
-O workflow `.github/workflows/github-release.yml` e independente do Marketplace. Apos CI aprovado na `main`, valida o SHA, a identidade e a licenca do VSIX e publica uma GitHub Release publica (nem draft nem pre-release), com tag `vX.Y.Z` imutavel e VSIX anexado. Reexecucoes preservam releases existentes. O fluxo de Marketplace permanece manual, separado. Historico anterior preservado.
-
-## 1.2.5 — instalação e CLI
-
-Lock exclusivo por versão, SO e arquitetura; timeout de 15 minutos, recuperação manual de lock órfão via owner.json. O cache registra SHA-256 do pacote e de todos os arquivos (incluindo JARs/JRE); cache legado ou alterado é reinstalado. SHA-256 explícito ou digest oficial do GitHub Releases quando disponível; sem digest oficial, exige sha256 explícito e confiável; caches sem verificação são reinstalados. Windows extrai ZIP pela API .NET. CI real em Linux e Windows; macOS temporariamente suspenso conforme política do projeto. FlywayCLI aceita campos nativos opcionais (outputType, outputFile, locations, schemas, target, baselineOnMigrate, outOfOrder etc.); campos vazios não alteram defaults. commandOptions aceita flags no formato -nome=valor, não comandos adicionais ou credenciais. clean exige opt-in. outputFile explícito não sobrescreve arquivos por padrão (overwrite=true permite substituir arquivo regular independente) e é publicado atomicamente; não controla arquivos gerados implicitamente por configuração externa. Banner sem credenciais.
-
-### Trusted Publishing
-
-Configure a confiança OIDC do GitHub no publisher/extension Marketplace com environment marketplace-production, e execute o workflow manual publish-marketplace.yml em modo oidc-probe antes da autorização de publish-oidc. A publicação usa exclusivamente OIDC; publish-oidc é o modo padrão e oidc-probe é diagnóstico. O VSIX publicado é o mesmo da GitHub Release aprovada, validado por SHA-256 e proveniência do CI. Não recria tags/releases. O probe não comprova permissão de escrita.
-
-Esta extensão é independente, não oficial e licenciada sob MIT. O Flyway OSS é um projeto distinto, sob Apache-2.0, baixado diretamente do repositório oficial [flyway/flyway](https://github.com/flyway/flyway). A extensão não inclui a distribuição do Flyway. A versão 1.2.5 mantém `FlywayInstaller@1` e `FlywayCLI@1`; remova os antigos parâmetros `edition` e `allowUndo` dos pipelines, se presentes. A alteração incompatível foi autorizada pelo mantenedor como exceção pontual devido ao bloqueio da extensão. O executável externo, se informado em `flywayPath`, deve ser Flyway OSS.
+CI validates version governance, Node.js 24, security tests, real Flyway installation and H2 smoke tests, package integrity and locked TFX dependencies. The GitHub Release is independent of Marketplace publication. The manual Marketplace workflow uses Trusted Publishing (OIDC), validates the approved VSIX SHA-256 and CI provenance and does not rebuild it. No permanent PAT is required. The existing extension is currently subject to a Marketplace administrative lock; a GitHub release does not imply Marketplace availability.

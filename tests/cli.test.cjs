@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {spawnSync}=require('node:child_process');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const cli=path.resolve(__dirname,'../FlywayCLI/index.cjs');
+const cli=path.resolve(__dirname,'../FlywayOSSExecute/index.cjs');
 test('CLI clean blocked by default',()=>{
  const r=spawnSync(process.execPath,[cli],{encoding:'utf8',env:{...process.env,INPUT_COMMAND:'clean',INPUT_ALLOWCLEAN:'false'}});
  assert.equal(r.status,1); assert.match(r.stdout+r.stderr,/clean bloqueado/);

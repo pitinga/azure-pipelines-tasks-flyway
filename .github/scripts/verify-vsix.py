@@ -25,9 +25,11 @@ with zipfile.ZipFile(packages[0]) as z:
         task=json.loads(z.read(name+'/task.json'))
         current=json.loads(Path(name+'/task.json').read_text())
         assert task['id']==current['id'] and task['version']==current['version']
-        assert task['version']['Major']==1 and list(task['execution'])==['Node24']
+        assert task['version']['Major']==0 and list(task['execution'])==['Node24']
         assert task['minimumAgentVersion']=='4.265.1'
         for filename in ['index.cjs','runtime.cjs','icon.png']:
             assert name+'/'+filename in names
-    assert 'FlywayInstaller/integrity.cjs' in names
+    assert 'FlywayOSSInstaller/integrity.cjs' in names
+    assert {c['properties']['name'] for c in m['contributions']}=={'FlywayOSSInstaller','FlywayOSSExecute','FlywayOSSAudit'}
+    assert len({json.loads(z.read(n+'/task.json'))['id'] for n in ['FlywayOSSInstaller','FlywayOSSExecute','FlywayOSSAudit']})==3
 print('Verified Flyway VSIX identity, public source manifest, assets and Node24 tasks:',packages[0])

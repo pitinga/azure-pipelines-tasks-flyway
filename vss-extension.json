@@ -1,15 +1,15 @@
 {
   "manifestVersion": 1,
   "id": "pitinga-database-migration-tasks",
-  "name": "Flyway OSS - Database Migration Tasks",
-  "version": "1.2.6",
+  "name": "Database Migration Tasks for Flyway OSS",
+  "version": "1.3.0",
   "publisher": "pitinga",
   "targets": [
     {
       "id": "Microsoft.VisualStudio.Services"
     }
   ],
-  "description": "Extensão independente e não oficial para instalar e executar Flyway OSS em Azure Pipelines.",
+  "description": "Secure database migration, execution and auditing tasks for Azure Pipelines, exclusively for the Open Source Software (OSS) distribution of Flyway. Node.js 24.",
   "categories": [
     "Azure Pipelines"
   ],
@@ -18,12 +18,16 @@
   },
   "files": [
     {
-      "path": "FlywayInstaller/.dist",
-      "packagePath": "FlywayInstaller"
+      "path": "FlywayOSSInstaller/.dist",
+      "packagePath": "FlywayOSSInstaller"
     },
     {
-      "path": "FlywayCLI/.dist",
-      "packagePath": "FlywayCLI"
+      "path": "FlywayOSSExecute/.dist",
+      "packagePath": "FlywayOSSExecute"
+    },
+    {
+      "path": "FlywayOSSAudit/.dist",
+      "packagePath": "FlywayOSSAudit"
     },
     {
       "path": "images/extension-icon.png",
@@ -48,23 +52,33 @@
   },
   "contributions": [
     {
-      "id": "pitinga-flyway-installer",
+      "id": "flyway-oss-installer",
       "type": "ms.vss-distributed-task.task",
       "targets": [
         "ms.vss-distributed-task.tasks"
       ],
       "properties": {
-        "name": "FlywayInstaller"
+        "name": "FlywayOSSInstaller"
       }
     },
     {
-      "id": "pitinga-flyway-cli",
+      "id": "flyway-oss-execute",
       "type": "ms.vss-distributed-task.task",
       "targets": [
         "ms.vss-distributed-task.tasks"
       ],
       "properties": {
-        "name": "FlywayCLI"
+        "name": "FlywayOSSExecute"
+      }
+    },
+    {
+      "id": "flyway-oss-audit",
+      "type": "ms.vss-distributed-task.task",
+      "targets": [
+        "ms.vss-distributed-task.tasks"
+      ],
+      "properties": {
+        "name": "FlywayOSSAudit"
       }
     }
   ],

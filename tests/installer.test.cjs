@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{spawnSync}=require('node:child_process');
-const installer=path.resolve(__dirname,'../FlywayInstaller/index.cjs');
+const installer=path.resolve(__dirname,'../FlywayOSSInstaller/index.cjs');
 async function runWithMockFlyway(exitCode) {
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'flyway-verify-'));
  try {
@@ -11,7 +11,7 @@ async function runWithMockFlyway(exitCode) {
   const binary=path.join(binaryDir,'flyway'),output=path.join(root,'check.json');
   fs.writeFileSync(binary,'#!/usr/bin/env node\nrequire("node:fs").writeFileSync(process.env.FLYWAY_TEST_OUTPUT,JSON.stringify({cwd:process.cwd(),args:process.argv.slice(2)}));\nconsole.log("Flyway 13.11.1");\nprocess.exit('+exitCode+');\n');
   fs.chmodSync(binary,0o755);
-  await require('../FlywayInstaller/integrity.cjs').writeMarker(binaryDir,'a'.repeat(64),'official');
+  await require('../FlywayOSSInstaller/integrity.cjs').writeMarker(binaryDir,'a'.repeat(64),'official');
   const p=spawnSync(process.execPath,[installer],{encoding:'utf8',
     env:{...process.env,AGENT_TOOLSDIRECTORY:toolDir,
       SYSTEM_DEFAULTWORKINGDIRECTORY:working,INPUT_FLYWAYVERSION:'13.11.1',

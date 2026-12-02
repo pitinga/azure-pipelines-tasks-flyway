@@ -4,17 +4,20 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 test('manifest Node24 and IDs', () => {
  const manifest=require('../vss-extension.json');
- const tasks=['FlywayInstaller','FlywayCLI'].map(x=>JSON.parse(fs.readFileSync(path.join(root,x,'task.json'))));
+ const tasks=['FlywayOSSInstaller','FlywayOSSExecute','FlywayOSSAudit'].map(x=>JSON.parse(fs.readFileSync(path.join(root,x,'task.json'))));
  assert.equal(manifest.publisher,'pitinga');
  assert.equal(manifest.public,true);
  assert.equal(manifest.id,'pitinga-database-migration-tasks');
- assert.equal(manifest.version,'1.2.6');
- assert.deepEqual(tasks.find(t=>t.name==='FlywayInstaller').version,{Major:1,Minor:2,Patch:3});
- assert.deepEqual(tasks.find(t=>t.name==='FlywayCLI').version,{Major:1,Minor:2,Patch:4});
- assert.deepEqual(tasks.find(t=>t.name==='FlywayInstaller').inputs.map(x=>x.name),['flywayVersion','sha256']);
- assert.ok(!Object.hasOwn(tasks.find(t=>t.name==='FlywayCLI').inputs.find(x=>x.name==='command').options,'undo'));
- assert.equal(new Set(tasks.map(x=>x.id)).size,2);
- const cli = tasks.find(t=>t.name==='FlywayCLI');
+ assert.equal(manifest.version,'1.3.0');
+ assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSInstaller').version,{Major:0,Minor:1,Patch:0});
+ assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSExecute').version,{Major:0,Minor:1,Patch:0});
+ assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSInstaller').inputs.map(x=>x.name),['flywayVersion','sha256']);
+ assert.ok(!Object.hasOwn(tasks.find(t=>t.name==='FlywayOSSExecute').inputs.find(x=>x.name==='command').options,'undo'));
+ assert.equal(new Set(tasks.map(x=>x.id)).size,3);
+ assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSAudit').version,{Major:0,Minor:1,Patch:0});
+ assert.deepEqual(manifest.contributions.map(c=>c.properties.name),['FlywayOSSInstaller','FlywayOSSExecute','FlywayOSSAudit']);
+ assert.ok(!tasks.find(t=>t.name==='FlywayOSSAudit').inputs.some(i=>['command','commandOptions','allowClean'].includes(i.name)));
+ const cli = tasks.find(t=>t.name==='FlywayOSSExecute');
  for (const name of ['configFile','workingDirectory','flywayPath']) {
    const input = cli.inputs.find(i => i.name === name);
    assert.ok(input, name);
@@ -39,7 +42,7 @@ test('GitHub Actions usam somente runtime Node 24 e Actions v7', () => {
  }
  const build=fs.readFileSync(path.join(root,'.github','workflows','build-vsix.yml'),'utf8');
  assert.match(build,/actions\/upload-artifact@v7/);
- for (const name of ['FlywayCLI','FlywayInstaller']) {
+ for (const name of ['FlywayOSSExecute','FlywayOSSInstaller']) {
    assert.equal(fs.existsSync(path.join(root,name,'package-lock.json')),false, name);
    assert.equal(fs.existsSync(path.join(root,name,'package.json')),false, name);
  }
@@ -94,17 +97,17 @@ test('MIT license é arquivo explícito, endereçável e preserva atribuição o
 });
 
 test('Legado TypeScript e arquivos de build obsoletos foram removidos',()=>{
- for(const name of ['FlywayInstaller/src','FlywayCLI/src','FlywayInstaller/tsconfig.json','FlywayCLI/tsconfig.json','FlywayInstaller/.env-sample','FlywayCLI/.env-sample','FlywayInstaller/icon.png','FlywayCLI/icon.png','vss-extension-icon.png'])
+ for(const name of ['FlywayOSSInstaller/src','FlywayOSSExecute/src','FlywayOSSInstaller/tsconfig.json','FlywayOSSExecute/tsconfig.json','FlywayOSSInstaller/.env-sample','FlywayOSSExecute/.env-sample','FlywayOSSInstaller/icon.png','FlywayOSSExecute/icon.png','vss-extension-icon.png'])
   assert.equal(fs.existsSync(path.join(root,name)),false,name);
 });
 
 test('OSS-only distribution and listing contract',()=>{
- const installer=require('../FlywayInstaller/task.json'),cli=require('../FlywayCLI/task.json'),manifest=require('../vss-extension.json');
- assert.equal(manifest.name,'Flyway OSS - Database Migration Tasks');
+ const installer=require('../FlywayOSSInstaller/task.json'),cli=require('../FlywayOSSExecute/task.json'),manifest=require('../vss-extension.json');
+ assert.equal(manifest.name,'Database Migration Tasks for Flyway OSS');
  assert.ok(!installer.inputs.some(i=>i.name==='edition'));
  assert.ok(!cli.inputs.some(i=>i.name==='allowUndo'));
  const forbidden=new RegExp(['red','gate'].join('[- ]?'),'i');
- for(const name of ['vss-extension.json','overview.md','README.md','FlywayInstaller/task.json','FlywayInstaller/index.cjs','FlywayCLI/task.json','FlywayCLI/index.cjs','shared/runtime.cjs','.github/workflows/build-vsix.yml','docs/USO-DA-EXTENSAO.md','FlywayInstaller/README.md','FlywayCLI/README.md','examples/azure-pipelines-secure-file.yml']){
+ for(const name of ['vss-extension.json','overview.md','README.md','FlywayOSSInstaller/task.json','FlywayOSSInstaller/index.cjs','FlywayOSSExecute/task.json','FlywayOSSExecute/index.cjs','shared/runtime.cjs','.github/workflows/build-vsix.yml','docs/USO-DA-EXTENSAO.md','FlywayOSSInstaller/README.md','FlywayOSSExecute/README.md','examples/azure-pipelines-secure-file.yml']){
   assert.doesNotMatch(fs.readFileSync(path.join(root,name),'utf8'),forbidden,name);
  }
 });

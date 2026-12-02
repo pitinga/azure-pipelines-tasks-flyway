@@ -1,0 +1,223 @@
+{
+  "category": "Utility",
+  "visibility": [
+    "Build",
+    "Release"
+  ],
+  "minimumAgentVersion": "4.265.1",
+  "author": "Abner Pitinga",
+  "execution": {
+    "Node24": {
+      "target": "index.cjs"
+    }
+  },
+  "id": "0a69fbac-6f61-45c2-bb33-18c0547ea09d",
+  "name": "FlywayOSSAudit",
+  "friendlyName": "Flyway OSS - Audit",
+  "description": "Audit migration history and validate applied migrations using Flyway OSS; generate JSON and Markdown reports and pipeline outputs.",
+  "version": {
+    "Major": 0,
+    "Minor": 1,
+    "Patch": 0
+  },
+  "instanceNameFormat": "Audit Flyway OSS migrations",
+  "inputs": [
+    {
+      "name": "workingDirectory",
+      "type": "string",
+      "label": "Diretório das migrations (opcional)",
+      "required": false,
+      "helpMarkDown": "Deixe vazio para executar no diretório padrão do pipeline e permitir que Flyway use as locations de flyway.conf/flyway.toml ou os defaults. Se preenchido, executa na pasta indicada e mantém o comportamento anterior: FLYWAY_LOCATIONS=filesystem:<pasta>, sobrepondo locations do arquivo.",
+      "defaultValue": ""
+    },
+    {
+      "name": "configFile",
+      "type": "string",
+      "label": "Arquivo de configuração do Flyway (opcional)",
+      "required": false,
+      "helpMarkDown": "Deixe vazio para Flyway localizar flyway.conf/flyway.toml na pasta padrão do pipeline ou outros diretórios de descoberta. Se usar DownloadSecureFile@1, informe $(flywaySecure.secureFilePath), pois o arquivo é baixado fora do diretório padrão.",
+      "defaultValue": ""
+    },
+    {
+      "name": "url",
+      "type": "string",
+      "label": "JDBC URL (opcional com configFile)",
+      "required": false,
+      "helpMarkDown": "Exemplo SQL Server: jdbc:sqlserver://host:1433;databaseName=MinhaBase;encrypt=true;trustServerCertificate=false. Ou PostgreSQL: jdbc:postgresql://host:5432/banco. Se usar Secure File deixe vazio."
+    },
+    {
+      "name": "user",
+      "type": "string",
+      "label": "Usuário do banco (opcional)",
+      "required": false,
+      "helpMarkDown": "Usuário de migração do banco. Opcional quando presente no Secure File. Se informado, sobrepõe o arquivo."
+    },
+    {
+      "name": "password",
+      "type": "string",
+      "label": "Senha do banco (opcional)",
+      "required": false,
+      "helpMarkDown": "Informe variável secreta do Azure DevOps, como $(DbPassword), nunca texto em claro. Alternativa: senha dentro de Secure File configurado em configFile. Enviado via FLYWAY_PASSWORD, não como argumento."
+    },
+    {
+      "name": "flywayPath",
+      "type": "string",
+      "label": "Executável Flyway opcional",
+      "required": false,
+      "helpMarkDown": "Caminho absoluto do flyway ou flyway.cmd. Em geral deixe vazio após FlywayOSSInstaller@0.",
+      "defaultValue": ""
+    },
+    {
+      "name": "configFileEncoding",
+      "type": "string",
+      "label": "Configuration encoding",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway OSS version."
+    },
+    {
+      "name": "encoding",
+      "type": "string",
+      "label": "Migration encoding",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway OSS version."
+    },
+    {
+      "name": "locations",
+      "type": "string",
+      "label": "Migration locations",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway OSS version."
+    },
+    {
+      "name": "schemas",
+      "type": "string",
+      "label": "Schemas",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway OSS version."
+    },
+    {
+      "name": "defaultSchema",
+      "type": "string",
+      "label": "Default schema",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway OSS version."
+    },
+    {
+      "name": "table",
+      "type": "string",
+      "label": "Schema history table",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway OSS version."
+    },
+    {
+      "name": "connectRetries",
+      "type": "string",
+      "label": "Connection retries",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway OSS version."
+    },
+    {
+      "name": "connectRetriesInterval",
+      "type": "string",
+      "label": "Retry interval",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway OSS version."
+    },
+    {
+      "name": "sqlMigrationPrefix",
+      "type": "string",
+      "label": "SQL migration prefix",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway OSS version."
+    },
+    {
+      "name": "repeatableSqlMigrationPrefix",
+      "type": "string",
+      "label": "Repeatable migration prefix",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway OSS version."
+    },
+    {
+      "name": "sqlMigrationSeparator",
+      "type": "string",
+      "label": "SQL migration separator",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway OSS version."
+    },
+    {
+      "name": "sqlMigrationSuffixes",
+      "type": "string",
+      "label": "SQL migration suffixes",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway OSS version."
+    },
+    {
+      "name": "environment",
+      "type": "string",
+      "label": "Flyway environment",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Native Flyway option; empty preserves the CLI/config/environment default. Availability depends on Flyway OSS version."
+    },
+    {
+      "name": "failOnInvalid",
+      "type": "boolean",
+      "label": "Fail on invalid migrations",
+      "defaultValue": true,
+      "required": false
+    },
+    {
+      "name": "failOnPending",
+      "type": "boolean",
+      "label": "Fail on pending migrations",
+      "defaultValue": false,
+      "required": false
+    },
+    {
+      "name": "reportDirectory",
+      "type": "string",
+      "label": "Parent directory for a new audit report folder",
+      "defaultValue": "",
+      "required": false,
+      "helpMarkDown": "Defaults to Build.ArtifactStagingDirectory or Agent.TempDirectory. Each run creates a unique directory; existing reports are never overwritten."
+    }
+  ],
+  "outputVariables": [
+    {
+      "name": "auditPassed",
+      "description": "true if the requested audit policy passed"
+    },
+    {
+      "name": "validationSuccessful",
+      "description": "Flyway validation result"
+    },
+    {
+      "name": "pendingCount",
+      "description": "Pending and outdated repeatable migrations"
+    },
+    {
+      "name": "failedCount",
+      "description": "Failed migrations"
+    },
+    {
+      "name": "invalidCount",
+      "description": "Number of validation issues"
+    },
+    {
+      "name": "reportDirectory",
+      "description": "Directory containing audit.json and audit.md"
+    }
+  ]
+}

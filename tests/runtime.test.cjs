@@ -42,7 +42,7 @@ test('native fields preserve omission, explicit false/zero, reject duplicate and
 });
 
 test('official SHA-256 source validates OSS asset digest',async()=>{
- const {officialChecksum}=require('../FlywayInstaller/index.cjs');
+ const {officialChecksum}=require('../FlywayOSSInstaller/index.cjs');
  const version='13.11.1',url='https://github.com/flyway/flyway/releases/download/flyway-'+version+'/flyway-commandline-'+version+'-linux-x64.tar.gz',digest='a'.repeat(64);
  const asset={name:url.split('/').pop(),browser_download_url:url,digest:'sha256:'+digest};
  assert.equal(await officialChecksum(version,url,async()=>JSON.stringify({assets:[asset]})),digest);
@@ -59,6 +59,6 @@ test('Flyway banner parses version and aligns absolute path without exposing ext
  assert.equal(parseFlywayVersion('unrecognized output'),'unknown');
  const file=path.resolve('flyway.cmd'),lines=versionBanner([['Flyway Version','13.11.1'],['Flyway Path',file]]).split('\n');
  assert.equal(lines[0],'='.repeat(78));assert.equal(lines.at(-1),lines[0]);assert.equal(lines[1].indexOf(':'),lines[2].indexOf(':'));assert.ok(lines[2].endsWith(file));
- assert.equal(require('../FlywayInstaller/task.json').author,'Abner Pitinga');
- assert.equal(require('../FlywayCLI/task.json').author,'Abner Pitinga');
+ assert.equal(require('../FlywayOSSInstaller/task.json').author,'Abner Pitinga');
+ assert.equal(require('../FlywayOSSExecute/task.json').author,'Abner Pitinga');
 });
