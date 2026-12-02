@@ -140,6 +140,21 @@ function findOnPath(name, envPath = process.env.PATH || '', platform = process.p
   }
   return '';
 }
-module.exports = { getInput, optionalPathInput, requiredInput, boolInput, escapeLogging, taskFail, taskSuccess,
+function invocation(file,args) {
+  // .cmd wrappers require a Windows command interpreter; PowerShell receives only a
+  // base64-encoded script with JSON-decoded arguments (no shell string interpolation).
+  let executable = file;
+  let argv = args;
+  if (process.platform === 'win32' && /\.(?:cmd|bat)$/i.test(file)) {
+    const json = JSON.stringify({ file, args });
+    const payload = Buffer.from(json, 'utf8').toString('base64');
+    const script = `$ProgressPreference='SilentlyContinue'; $p = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${payload}')) | ConvertFrom-Json; $exe = [string]$p.file; $argv = [string[]]@($p.args); & $exe @argv; exit $LASTEXITCODE`;
+    executable = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    argv = ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')];
+  }
+  return {executable,argv};
+}
+
+module.exports = { invocation, getInput, optionalPathInput, requiredInput, boolInput, escapeLogging, taskFail, taskSuccess,
   versionCheck, releaseVersion, target, downloadUrl, parseOptions, validateOptions, flywayLocation,
   commandAllowed, findOnPath, nativeOptions, nativeFields, parseFlywayVersion, versionBanner };

@@ -5,22 +5,8 @@ const os = require('node:os');
 const { spawn,spawnSync } = require('node:child_process');
 const {randomUUID}=require('node:crypto');
 const { getInput, optionalPathInput, requiredInput, boolInput, taskFail, taskSuccess, parseOptions,
-  validateOptions, flywayLocation, commandAllowed, findOnPath, nativeOptions, parseFlywayVersion, versionBanner } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
+  validateOptions, invocation, flywayLocation, commandAllowed, findOnPath, nativeOptions, parseFlywayVersion, versionBanner } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
 
-function invocation(file,args) {
-  // .cmd wrappers require a Windows command interpreter; PowerShell receives only a
-  // base64-encoded script with JSON-decoded arguments (no shell string interpolation).
-  let executable = file;
-  let argv = args;
-  if (process.platform === 'win32' && /\.(?:cmd|bat)$/i.test(file)) {
-    const json = JSON.stringify({ file, args });
-    const payload = Buffer.from(json, 'utf8').toString('base64');
-    const script = `$ProgressPreference='SilentlyContinue'; $p = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${payload}')) | ConvertFrom-Json; $exe = [string]$p.file; $argv = [string[]]@($p.args); & $exe @argv; exit $LASTEXITCODE`;
-    executable = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-    argv = ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')];
-  }
-  return {executable,argv};
-}
 async function invoke(file,args,options){
   const {executable,argv}=invocation(file,args);
   return new Promise((resolve, reject) => {
@@ -45,7 +31,7 @@ async function run() {
   const supplied = optionalPathInput('flywayPath');
   const found = supplied || findOnPath('flyway');
   const executable = found ? path.resolve(found) : '';
-  if (!executable || !fs.existsSync(executable)) throw new Error('Flyway não encontrado. Execute a task FlywayInstaller antes de FlywayCLI ou configure flywayPath.');
+  if (!executable || !fs.existsSync(executable)) throw new Error('Flyway não encontrado. Execute a task FlywayOSSInstaller antes de FlywayOSSExecute ou configure flywayPath.');
   const configFile = optionalPathInput('configFile');
   // Never print configuration paths or credentials.
   console.log('Flyway CLI: workingDirectory=' +
