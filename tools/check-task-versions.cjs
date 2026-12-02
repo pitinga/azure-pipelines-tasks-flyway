@@ -107,7 +107,16 @@ if (process.argv.includes('--self-test')) {
   const fail = message => { console.error('::error::'+message); errorCount++; };
   const currentNames = new Set(tasks);
   const previousNames = new Set(oldManifest.contributions.filter(c=>c.type==='ms.vss-distributed-task.task').map(c=>c.properties.name));
-  for(const name of previousNames) if(!currentNames.has(name)) fail('Task removida do manifesto sem revisão: '+name);
+  // Owner-approved one-time replacement of both old task identities, not a downgrade.
+  const replacementIds={"FlywayOSSInstaller":"c3f17d3b-6622-4ae7-96b6-bb4ee643e522","FlywayOSSExecute":"b79afc95-c7cc-4845-9e94-0612aa55df7b","FlywayOSSAudit":"0a69fbac-6f61-45c2-bb33-18c0547ea09d"};
+  const oldIds={FlywayInstaller:'cb3338c8-258b-4b56-90e5-c33a750de123',FlywayCLI:'6bb67f4f-9f68-46f1-8a16-f1bf416a6c85'};
+  const replacement=project==='pitinga-database-migration-tasks'&&oldManifest.version==='1.2.6'&&manifest.version==='1.3.0'&&
+    previousNames.size===2&&Object.keys(oldIds).every(n=>previousNames.has(n)&&JSON.parse(readOld(base,taskFile(n))).id===oldIds[n])&&
+    currentNames.size===3&&Object.keys(replacementIds).every(n=>{if(!currentNames.has(n))return false;const t=JSON.parse(fs.readFileSync(path.join(root,taskFile(n))));return t.id===replacementIds[n]&&t.name===n&&components(t.version).join('.')==='0.1.0';});
+  for(const name of previousNames) if(!currentNames.has(name)&&!replacement) fail('Task removida do manifesto sem revisão: '+name);
+  if(replacement)console.log('Approved one-time 1.3.0 OSS task identity replacement; existing pipelines must migrate to @0.');
+  const ids=tasks.map(n=>JSON.parse(fs.readFileSync(path.join(root,taskFile(n)))).id);
+  if(new Set(ids).size!==ids.length)fail('Duplicate task GUID');
   for(const name of tasks) {
     const current = JSON.parse(fs.readFileSync(path.join(root,taskFile(name)),'utf8'));
     const oldText = readOld(base,taskFile(name));

@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os'),{spawn}=require('node:child_process'),{once}=require('node:events');
-const {writeMarker,validCache,withInstallLock}=require('../FlywayInstaller/integrity.cjs');
+const {writeMarker,validCache,withInstallLock}=require('../FlywayOSSInstaller/integrity.cjs');
 async function fixture(t){const dir=await fs.mkdtemp(path.join(os.tmpdir(),'flyway-integrity-'));t.after(()=>fs.rm(dir,{recursive:true,force:true}));return dir;}
 test('full distribution integrity and explicit archive pin survive cache reuse; jar change invalidates',async t=>{
  const root=await fixture(t),binary=path.join(root,'flyway'),jar=path.join(root,'lib.jar');
@@ -14,7 +14,7 @@ test('full distribution integrity and explicit archive pin survive cache reuse; 
 test('four independent installer processes serialize and reuse one installation',async t=>{
  const root=await fixture(t),target=path.join(root,'version');
  const worker="const fs=require('node:fs/promises');require(process.argv[1]).withInstallLock(process.argv[2],async()=>{const p=process.argv[2]+'.trace';try{await fs.access(p)}catch(e){if(e.code!=='ENOENT')throw e;await new Promise(r=>setTimeout(r,150));await fs.writeFile(p,'installed\\\\n')}await fs.appendFile(p,'used\\\\n')},{timeoutMs:10000,pollMs:20}).catch(e=>{console.error(e);process.exitCode=1})";
- const children=Array.from({length:4},()=>spawn(process.execPath,['-e',worker,require.resolve('../FlywayInstaller/integrity.cjs'),target],{stdio:'ignore'}));
+ const children=Array.from({length:4},()=>spawn(process.execPath,['-e',worker,require.resolve('../FlywayOSSInstaller/integrity.cjs'),target],{stdio:'ignore'}));
  for(const [code] of await Promise.all(children.map(c=>once(c,'exit'))))assert.equal(code,0);
  const trace=await fs.readFile(target+'.trace','utf8');
  assert.equal((trace.match(/installed/g)||[]).length,1);assert.equal((trace.match(/used/g)||[]).length,4);

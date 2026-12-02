@@ -1,8 +1,10 @@
 node_modules/
-FlywayCLI/.dist/
-FlywayInstaller/.dist/
+FlywayOSSExecute/.dist/
+FlywayOSSInstaller/.dist/
 dist/
 *.vsix
 .env
 .env.*
 !.env.example
+
+FlywayOSSAudit/.dist/

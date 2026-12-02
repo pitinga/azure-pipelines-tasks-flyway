@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {verifySha256,officialChecksum}=require('../FlywayInstaller/index.cjs');
+const {verifySha256,officialChecksum}=require('../FlywayOSSInstaller/index.cjs');
 test('archive without trusted checksum is rejected before reading',async()=> {
  await assert.rejects(verifySha256('unused',''),/SHA-256 confiável obrigatório/);
 });
@@ -11,7 +11,7 @@ test('missing or malformed official checksum is not treated as verified',async()
  await assert.rejects(officialChecksum('13.11.1',url,async()=>JSON.stringify({assets:[{...asset,digest:'invalid'}]})),/Invalid official/);
 });
 
-const {archivePath,validateTar}=require('../FlywayInstaller/integrity.cjs');
+const {archivePath,validateTar}=require('../FlywayOSSInstaller/integrity.cjs');
 const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path'),{gzipSync}=require('node:zlib');
 test('archive paths are confined to the expected distribution',()=>{
  assert.equal(archivePath('flyway-1.2.3/lib/a.jar','flyway-1.2.3'),'flyway-1.2.3/lib/a.jar');
@@ -29,7 +29,7 @@ test('TAR rejects traversal, hard links, symlink escapes and entries beneath sym
 });
 
 test('ZIP preflight blocks traversal before extraction on Windows',{skip:process.platform!=='win32'},async t=>{
- const {spawnSync}=require('node:child_process'),{extract}=require('../FlywayInstaller/index.cjs');
+ const {spawnSync}=require('node:child_process'),{extract}=require('../FlywayOSSInstaller/index.cjs');
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'flyway-zip-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
  const file=path.join(root,'bad.zip'),dest=path.join(root,'dest');await fs.mkdir(dest);
  const powershell=path.join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');

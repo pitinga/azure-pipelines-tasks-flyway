@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict'),{spawn}=require('node:child_process');
-const {validCache}=require('../FlywayInstaller/integrity.cjs');
+const {validCache}=require('../FlywayOSSInstaller/integrity.cjs');
 async function main(){
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'flyway-real-'));
  const version='13.11.1',cache=path.join(root,'flyway',version,process.platform+'-'+process.arch+'-oss');
@@ -13,23 +13,31 @@ async function main(){
   });
  }
  try{
-  const runs=await Promise.allSettled([run('FlywayInstaller/.dist/index.cjs'),run('FlywayInstaller/.dist/index.cjs')]);
+  const runs=await Promise.allSettled([run('FlywayOSSInstaller/.dist/index.cjs'),run('FlywayOSSInstaller/.dist/index.cjs')]);
   if(runs.some(r=>r.status==='rejected'))throw runs.find(r=>r.status==='rejected').reason;
   assert.equal(runs.filter(r=>r.value.includes('Installing Flyway ')).length,1);
   assert.equal(runs.filter(r=>r.value.includes('cache SHA-256 integrity verified')).length,1);
   assert.ok(await validCache(cache,binary,''));
   const marker=JSON.parse(await fs.readFile(path.join(cache,'.verified-installation.json'),'utf8'));
   assert.equal(marker.verifiedBy,'official');
-  await run('FlywayCLI/.dist/index.cjs',{INPUT_COMMAND:'version',INPUT_FLYWAYPATH:binary});
+  await run('FlywayOSSExecute/.dist/index.cjs',{INPUT_COMMAND:'version',INPUT_FLYWAYPATH:binary});
   const report=path.join(root,'flyway-info.json');
   const opts={INPUT_COMMAND:'info',INPUT_FLYWAYPATH:binary,INPUT_URL:'jdbc:h2:mem:flyway_smoke',INPUT_USER:'sa',INPUT_PASSWORD:'',INPUT_OUTPUTTYPE:'json',INPUT_OUTPUTFILE:report};
-  const info=await run('FlywayCLI/.dist/index.cjs',opts);
+  const info=await run('FlywayOSSExecute/.dist/index.cjs',opts);
   assert.match(info,/Report saved:/);
   const saved=await fs.readFile(report,'utf8');
   assert.ok(saved.trim().length>0);
   assert.doesNotThrow(()=>JSON.parse(saved));
-  await assert.rejects(run('FlywayCLI/.dist/index.cjs',opts),/Flyway task failed/);
+  await assert.rejects(run('FlywayOSSExecute/.dist/index.cjs',opts),/Flyway task failed/);
   assert.equal(await fs.readFile(report,'utf8'),saved);
+  const audit=await run('FlywayOSSAudit/.dist/index.cjs',{INPUT_FLYWAYPATH:binary,INPUT_URL:'jdbc:h2:mem:flyway_audit_smoke',INPUT_USER:'sa',INPUT_PASSWORD:'',INPUT_REPORTDIRECTORY:root,INPUT_FAILONINVALID:'true',INPUT_FAILONPENDING:'false'});
+  assert.match(audit,/auditPassed;isOutput=true;\]true/);
+  const auditDirs=(await fs.readdir(root)).filter(n=>n.startsWith('flyway-audit-'));
+  assert.equal(auditDirs.length,1);
+  const auditReport=JSON.parse(await fs.readFile(path.join(root,auditDirs[0],'audit.json'),'utf8'));
+  assert.equal(auditReport.passed,true);
+  assert.equal(auditReport.counts.failed,0);
+  console.log('PASS: real Flyway OSS audit on isolated H2, JSON/Markdown and output variables');
   console.log('PASS: real info against isolated in-memory H2 and native JSON report no-clobber');
   console.log('PASS: real concurrent Flyway installation, full SHA-256 inventory, cache reuse and CLI handler');
  }finally{await fs.rm(root,{recursive:true,force:true});}
