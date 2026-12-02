@@ -1,15 +1,15 @@
-# Guia completo de uso — Flyway Tasks v1.2.1
+# Database Migration Tasks for Flyway OSS — Guia do usuário
 
 ## Fluxo de execução
 
 Dentro do **mesmo job**:
 1. `DownloadSecureFile@1` (se estiver usando Secure File);
-2. `FlywayInstaller@1` (instala o Flyway, executa `flyway -v` a partir da pasta padrão do pipeline, mostra a versão e adiciona ao PATH do job);
-3. `FlywayCLI@1` (executa `validate`, `info`, `migrate` etc.).
+2. `FlywayOSSInstaller@0` (instala o Flyway, executa `flyway -v` a partir da pasta padrão do pipeline, mostra a versão e adiciona ao PATH do job);
+3. `FlywayOSSExecute@0` (executa `validate`, `info`, `migrate` etc.).
 
 O agente precisa acessar o banco de dados pela rede/DNS/firewall. A task não abre tunelamento nem cria o banco. Para banco privado no Azure, use um agente com acesso à VNet ou rota adequada.
 
-## Todos os parâmetros — FlywayInstaller@1
+## Todos os parâmetros — FlywayOSSInstaller@0
 
 | Parâmetro YAML | Padrão | Explicação |
 |---|---|---|
@@ -21,7 +21,7 @@ O agente precisa acessar o banco de dados pela rede/DNS/firewall. A task não ab
 
 **Verificação do instalador:** inclusive quando o Flyway já estiver no cache, o instalador executa `flyway -v` (Windows: `flyway.cmd -v`) a partir de `$(System.DefaultWorkingDirectory)`; se essa variável não estiver definida, usa `$(Build.SourcesDirectory)` ou o diretório do processo. Exibe a versão efetiva no log. Se o comando falhar, a task termina com erro sem adicionar o executável ao PATH.
 
-## Todos os parâmetros — FlywayCLI@1
+## Todos os parâmetros — FlywayOSSExecute@0
 
 | Parâmetro YAML | Padrão | Explicação |
 |---|---|---|
@@ -41,10 +41,10 @@ Se o repositório tiver `flyway.conf` ou `flyway.toml` na pasta padrão de execu
 
 ```yaml
 steps:
-- task: FlywayInstaller@1
+- task: FlywayOSSInstaller@0
   inputs:
     flywayVersion: '13.11.1'
-- task: FlywayCLI@1
+- task: FlywayOSSExecute@0
   inputs:
     command: 'validate'
     password: '$(DbPassword)' # variável secreta em Azure DevOps, se necessária
@@ -78,7 +78,7 @@ Recomendado para conservar a arquitetura que utiliza um `flyway.conf` protegido:
 2. Azure DevOps → **Pipelines → Library → Secure files → Upload**. Selecione `flyway-qas.conf`.
 3. Configure **Pipeline permissions** para autorizar somente o pipeline correto. Restrinja quem pode acessar os recursos.
 4. Em YAML use `DownloadSecureFile@1`, com **`name: flywaySecure`**. A saída é **`$(flywaySecure.secureFilePath)`**, caminho onde o agente armazenou o arquivo.
-5. Configure `FlywayCLI@1` com `configFile: '$(flywaySecure.secureFilePath)'`. Deixe `url`, `user`, `password` vazios se já estão no arquivo. **`workingDirectory` pode ser omitido** quando o Secure File configurar `flyway.locations`.
+5. Configure `FlywayOSSExecute@0` com `configFile: '$(flywaySecure.secureFilePath)'`. Deixe `url`, `user`, `password` vazios se já estão no arquivo. **`workingDirectory` pode ser omitido** quando o Secure File configurar `flyway.locations`.
 6. Use `validate` ou `info` primeiro; após conferir o banco, use `migrate` em pipelines autorizados.
 
 Exemplo completo: [azure-pipelines-secure-file.yml](../examples/azure-pipelines-secure-file.yml).
@@ -99,7 +99,7 @@ Não misture os formatos TOML e legacy CONF na mesma configuração. Os arquivos
 ## Opção C — Variáveis secretas do pipeline
 
 1. Crie um Variable Group, por exemplo `Flyway-QAS`, com `DbJdbcUrl`, `DbUser` e **`DbPassword` marcado secret**.
-2. Na `FlywayCLI@1`, preencha `url: '$(DbJdbcUrl)'`, `user: '$(DbUser)'` e `password: '$(DbPassword)'`.
+2. Na `FlywayOSSExecute@0`, preencha `url: '$(DbJdbcUrl)'`, `user: '$(DbUser)'` e `password: '$(DbPassword)'`.
 3. Não escreva a senha diretamente no YAML nem em `commandOptions`.
 4. Veja o [YAML com variáveis](../examples/azure-pipelines-variables.yml).
 
@@ -123,10 +123,10 @@ Não coloque `password=` na própria URL. Configure driver, certificado confiáv
 - **clean** — pode remover objetos de schemas gerenciados; evite em PRD. Precisa `allowClean=true`, mas a configuração interna Flyway também pode bloquear.
 
 ## Diagnóstico
-**Inputs realmente opcionais (v1.2.1):** `configFile`, `workingDirectory` e `flywayPath` são declarados como `string`, com valor padrão `""`, para impedir a substituição implícita pela raiz do repositório associada ao tipo `filePath` no Azure Pipelines. Quando omitidos, a task executa o Flyway sem definir `FLYWAY_CONFIG_FILES` e `FLYWAY_LOCATIONS`; use apenas `command: 'validate'` para testar a descoberta automática de `flyway.conf` na raiz do checkout. Se um caminho for informado explicitamente, ele continua validado. O teste não confirma conectividade com o banco sem uma execução real no agente.
+**Inputs realmente opcionais (1.3.0):** `configFile`, `workingDirectory` e `flywayPath` são declarados como `string`, com valor padrão `""`, para impedir a substituição implícita pela raiz do repositório associada ao tipo `filePath` no Azure Pipelines. Quando omitidos, a task executa o Flyway sem definir `FLYWAY_CONFIG_FILES` e `FLYWAY_LOCATIONS`; use apenas `command: 'validate'` para testar a descoberta automática de `flyway.conf` na raiz do checkout. Se um caminho for informado explicitamente, ele continua validado. O teste não confirma conectividade com o banco sem uma execução real no agente.
 
 
-Na v1.2.1, o log informa apenas se `configFile` e `workingDirectory` foram **informados** ou **omitidos**, sem revelar caminhos ou credenciais. Ausência, espaços e strings vazias entre aspas (`""`, `''`) não introduzem configurações no Flyway. Caminhos explicitamente inválidos continuam causando falha; macros `$(...)` não resolvidas geram mensagem específica.
+Na 1.3.0, o log informa apenas se `configFile` e `workingDirectory` foram **informados** ou **omitidos**, sem revelar caminhos ou credenciais. Ausência, espaços e strings vazias entre aspas (`""`, `''`) não introduzem configurações no Flyway. Caminhos explicitamente inválidos continuam causando falha; macros `$(...)` não resolvidas geram mensagem específica.
 
 
 | Erro | Verificação |
@@ -145,3 +145,32 @@ Na v1.2.1, o log informa apenas se `configFile` e `workingDirectory` foram **inf
 O Secure File é criptografado/gerenciado pelo Azure DevOps e removido do agente ao fim do job, mas seu conteúdo fica legível temporariamente ao processo Flyway. Restrinja acesso à Library, jobs e agentes, e não habilite logs de debug que possam expor informações de conexão.
 
 **Validações ainda necessárias:** teste real do instalador para cada OS/distribuição, conectividade com bancos DEV/QAS, revisão de drivers e empacotamento oficial VSIX. A implementação e os testes unitários não constituem prova de que uma migração de produção foi validada.
+
+## FlywayOSSAudit@0
+
+Utilize os mesmos parâmetros de conexão e configuração do Execute. A task não aceita comandos arbitrários. Executa info e validate; permite migrations pendentes na validação para separar o gate pré-deploy do gate pós-deploy.
+
+| Input | Padrão | Finalidade |
+| --- | --- | --- |
+| failOnInvalid | true | Bloquear inconsistências de validação |
+| failOnPending | false | Bloquear migrations pendentes e repetíveis desatualizadas |
+| reportDirectory | vazio | Diretório pai dos relatórios; cada execução cria uma subpasta exclusiva |
+
+Falhas operacionais, estados desconhecidos e migrations com falha sempre bloqueiam a task. Os relatórios não incluem saída bruta do Flyway. Não configure filtros de info; use configurações confiáveis e identidade de banco com permissões somente leitura quando possível. Callbacks podem executar código personalizado.
+
+Outputs: auditPassed, validationSuccessful, pendingCount, failedCount, invalidCount e reportDirectory. O Markdown é enviado ao resumo do pipeline.
+
+```yaml
+- task: FlywayOSSAudit@0
+  name: audit
+  inputs:
+    configFile: '$(flywaySecure.secureFilePath)'
+    failOnPending: true
+- task: PublishPipelineArtifact@1
+  condition: succeededOrFailed()
+  inputs:
+    targetPath: '$(audit.reportDirectory)'
+    artifact: flyway-audit
+```
+
+Migração da versão anterior: substitua FlywayInstaller@1 por FlywayOSSInstaller@0 e FlywayCLI@1 por FlywayOSSExecute@0. IDs da extensão e publisher permanecem; os GUIDs das tasks são novos.
