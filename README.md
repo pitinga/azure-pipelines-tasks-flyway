@@ -10,26 +10,74 @@ Independent MIT-licensed Azure Pipelines extension for the **Open Source Softwar
 
 ## Quick start
 
+### Latest stable version (default)
+
 ```yaml
 steps:
 - task: FlywayOSSInstaller@0
+- task: FlywayOSSExecute@0
   inputs:
-    flywayVersion: '13.11.1'
+    command: 'validate'
+```
+
+Omitting installer inputs is equivalent to explicitly setting `flywayVersion: 'latest'`:
+
+```yaml
+- task: FlywayOSSInstaller@0
+  inputs:
+    flywayVersion: 'latest'
+```
+
+The installer resolves the latest stable release each run. Use a fixed version (e.g. `flywayVersion: '13.11.1'`) for reproducible deployments.
+
+### Explicit standard configuration file
+
+```yaml
+steps:
+- task: FlywayOSSInstaller@0
+- task: FlywayOSSExecute@0
+  inputs:
+    command: 'migrate'
+    configFile: '$(Build.SourcesDirectory)/flyway.conf'
+    password: '$(DbPassword)' # secret variable, if needed
+```
+
+Use `flyway.toml` instead when using TOML. Omit configFile for native discovery; omit workingDirectory to preserve configured migration locations. Never commit credentials. If using DownloadSecureFile@1, set `configFile: '$(flywaySecure.secureFilePath)'`.
+
+### Pre- and post-deployment audit
+
+```yaml
+steps:
+- task: FlywayOSSInstaller@0
 - task: FlywayOSSAudit@0
   name: preAudit
   inputs:
-    failOnInvalid: true
-    failOnPending: false
+    configFile: '$(Build.SourcesDirectory)/flyway.conf'
+    password: '$(DbPassword)'
 - task: FlywayOSSExecute@0
   inputs:
-    command: migrate
+    command: 'migrate'
+    configFile: '$(Build.SourcesDirectory)/flyway.conf'
+    password: '$(DbPassword)'
 - task: FlywayOSSAudit@0
   name: postAudit
   inputs:
+    configFile: '$(Build.SourcesDirectory)/flyway.conf'
+    password: '$(DbPassword)'
     failOnPending: true
 ```
 
-Use trusted flyway.conf or flyway.toml in the working directory, Azure Pipelines secret variables, or DownloadSecureFile@1 with `configFile: $(flywaySecure.secureFilePath)`. Never embed credentials in YAML or commandOptions.
+## Task input reference
+
+Every input, its type, required status, task default and behavior is documented separately:
+
+| Task | Input reference |
+| --- | --- |
+| `FlywayOSSInstaller@0` | [All 2 inputs](FlywayOSSInstaller/README.md#all-inputs) |
+| `FlywayOSSExecute@0` | [All 41 inputs](FlywayOSSExecute/README.md#all-inputs) |
+| `FlywayOSSAudit@0` | [All 22 inputs and outputs](FlywayOSSAudit/README.md) |
+
+Empty native inputs preserve the selected Flyway version's configuration, environment and native defaults; the tasks do not impose their own values for these inputs.
 
 ## Installation and execution
 
@@ -55,6 +103,7 @@ The three tasks have new GUIDs and begin at 0.1.0. Replace `FlywayInstaller@1` w
 - [Secure File example](examples/azure-pipelines-secure-file.yml)
 - [Secret variables example](examples/azure-pipelines-variables.yml)
 - [Automatic configuration](examples/azure-pipelines-auto-config.yml)
+- [Explicit standard configuration file](examples/azure-pipelines-config-file.yml)
 - [GitHub Releases](https://github.com/pitinga/azure-pipelines-tasks-flyway/releases)
 - [Issue tracker](https://github.com/pitinga/azure-pipelines-tasks-flyway/issues)
 
@@ -70,4 +119,4 @@ npm run package:vsix
 npm run verify:vsix
 ```
 
-CI validates version governance, Node.js 24, security tests, real Flyway installation and H2 smoke tests, package integrity and locked TFX dependencies. The GitHub Release is independent of Marketplace publication. The manual Marketplace workflow uses Trusted Publishing (OIDC), validates the approved VSIX SHA-256 and CI provenance and does not rebuild it. No permanent PAT is required. The existing extension is currently subject to a Marketplace administrative lock; a GitHub release does not imply Marketplace availability.
+CI validates version governance, Node.js 24, security tests, real Flyway installation and H2 smoke tests, package integrity and locked TFX dependencies. The GitHub Release is independent of Marketplace publication. The manual Marketplace workflow uses Trusted Publishing (OIDC), validates the approved VSIX SHA-256 and CI provenance and does not rebuild it. No permanent PAT is required. A GitHub release does not imply Marketplace availability; check the Marketplace listing for the published version.

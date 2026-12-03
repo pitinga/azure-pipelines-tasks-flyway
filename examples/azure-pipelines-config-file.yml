@@ -1,0 +1,14 @@
+# Explicit configuration at checkout root. Keep secrets in Azure Pipelines.
+trigger: none
+pool:
+  vmImage: ubuntu-latest
+steps:
+- checkout: self
+- task: FlywayOSSInstaller@0
+  inputs:
+    flywayVersion: 'latest'
+- task: FlywayOSSExecute@0
+  inputs:
+    command: 'validate'
+    configFile: '$(Build.SourcesDirectory)/flyway.conf'
+    password: '$(DbPassword)' # secret pipeline variable, if needed

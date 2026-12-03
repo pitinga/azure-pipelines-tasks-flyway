@@ -1,5 +1,13 @@
 # Database Migration Tasks for Flyway OSS — Guia do usuário
 
+## Referência completa das propriedades
+
+- [FlywayOSSInstaller — 2 inputs](../FlywayOSSInstaller/README.md#all-inputs)
+- [FlywayOSSExecute — 41 inputs](../FlywayOSSExecute/README.md#all-inputs)
+- [FlywayOSSAudit — 22 inputs e outputs](../FlywayOSSAudit/README.md)
+
+Os defaults das tasks são distintos dos defaults nativos do Flyway. Inputs nativos vazios não sobrescrevem a configuração.
+
 ## Fluxo de execução
 
 Dentro do **mesmo job**:
@@ -21,7 +29,9 @@ O agente precisa acessar o banco de dados pela rede/DNS/firewall. A task não ab
 
 **Verificação do instalador:** inclusive quando o Flyway já estiver no cache, o instalador executa `flyway -v` (Windows: `flyway.cmd -v`) a partir de `$(System.DefaultWorkingDirectory)`; se essa variável não estiver definida, usa `$(Build.SourcesDirectory)` ou o diretório do processo. Exibe a versão efetiva no log. Se o comando falhar, a task termina com erro sem adicionar o executável ao PATH.
 
-## Todos os parâmetros — FlywayOSSExecute@0
+## Principais parâmetros — FlywayOSSExecute@0
+
+A lista completa, incluindo todos os defaults, está em [FlywayOSSExecute](../FlywayOSSExecute/README.md#all-inputs).
 
 | Parâmetro YAML | Padrão | Explicação |
 |---|---|---|
@@ -63,6 +73,19 @@ No formato TOML, use `[flyway] locations = ["filesystem:database/sql"]` e `[envi
 Quando ambos os inputs são omitidos, a task utiliza `SYSTEM_DEFAULTWORKINGDIRECTORY` do agente (fallback `BUILD_SOURCESDIRECTORY`, depois cwd). O Flyway usa suas regras nativas para detectar o arquivo. Nenhuma sobrescrita de `FLYWAY_LOCATIONS` ou `FLYWAY_CONFIG_FILES` é feita pela task. Arquivos TOML e CONF possuem regras próprias de precedência: consulte a documentação oficial do Flyway OSS.
 
 **Não versione senhas no GitHub**. A variável `DbPassword` deve ser marcada secreta, ou use Secure File (opção B). Veja [pipeline de configuração automática](../examples/azure-pipelines-auto-config.yml).
+
+## Arquivo padrão explícito
+
+```yaml
+- task: FlywayOSSInstaller@0 # latest por padrão
+- task: FlywayOSSExecute@0
+  inputs:
+    command: 'validate'
+    configFile: '$(Build.SourcesDirectory)/flyway.conf'
+    password: '$(DbPassword)' # variável secreta, se necessário
+```
+
+Veja o [exemplo completo](../examples/azure-pipelines-config-file.yml). Para TOML, substitua o nome do arquivo. O instalador também aceita explicitamente `flywayVersion: 'latest'`.
 
 ## Opção B — Secure File: caminho explícito do arquivo protegido
 
@@ -144,11 +167,11 @@ Na 1.3.0, o log informa apenas se `configFile` e `workingDirectory` foram **info
 
 O Secure File é criptografado/gerenciado pelo Azure DevOps e removido do agente ao fim do job, mas seu conteúdo fica legível temporariamente ao processo Flyway. Restrinja acesso à Library, jobs e agentes, e não habilite logs de debug que possam expor informações de conexão.
 
-**Validações ainda necessárias:** teste real do instalador para cada OS/distribuição, conectividade com bancos DEV/QAS, revisão de drivers e empacotamento oficial VSIX. A implementação e os testes unitários não constituem prova de que uma migração de produção foi validada.
+**Validação de ambiente:** os testes de CI e empacotamento não substituem a validação de conectividade, drivers e migrations nos bancos DEV/QAS/PRD.
 
 ## FlywayOSSAudit@0
 
-Utilize os mesmos parâmetros de conexão e configuração do Execute. A task não aceita comandos arbitrários. Executa info e validate; permite migrations pendentes na validação para separar o gate pré-deploy do gate pós-deploy.
+Consulte os [22 inputs suportados e variáveis de saída](../FlywayOSSAudit/README.md). A task compartilha os inputs de conexão e parte dos inputs de configuração do Execute. A task não aceita comandos arbitrários. Executa info e validate; permite migrations pendentes na validação para separar o gate pré-deploy do gate pós-deploy.
 
 | Input | Padrão | Finalidade |
 | --- | --- | --- |
