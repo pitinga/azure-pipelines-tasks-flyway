@@ -1,5 +1,10 @@
 # Release history
 
+## 1.3.1
+
+- Adopt the approved navy, teal and white icon for the extension and all three tasks, consistent with the Pitinga Azure Pipelines task family.
+- Increment task patch versions to distribute the updated icons; no execution, input or identity changes.
+
 ## 1.3.0
 
 - New extension name and approved purple/red migration icon.
