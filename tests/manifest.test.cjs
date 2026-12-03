@@ -8,13 +8,13 @@ test('manifest Node24 and IDs', () => {
  assert.equal(manifest.publisher,'pitinga');
  assert.equal(manifest.public,true);
  assert.equal(manifest.id,'pitinga-database-migration-tasks');
- assert.equal(manifest.version,'1.3.1');
- assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSInstaller').version,{Major:0,Minor:1,Patch:1});
- assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSExecute').version,{Major:0,Minor:1,Patch:1});
+ assert.equal(manifest.version,'1.3.2');
+ assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSInstaller').version,{Major:0,Minor:1,Patch:2});
+ assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSExecute').version,{Major:0,Minor:1,Patch:2});
  assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSInstaller').inputs.map(x=>x.name),['flywayVersion','sha256']);
  assert.ok(!Object.hasOwn(tasks.find(t=>t.name==='FlywayOSSExecute').inputs.find(x=>x.name==='command').options,'undo'));
  assert.equal(new Set(tasks.map(x=>x.id)).size,3);
- assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSAudit').version,{Major:0,Minor:1,Patch:1});
+ assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSAudit').version,{Major:0,Minor:1,Patch:2});
  assert.deepEqual(manifest.contributions.map(c=>c.properties.name),['FlywayOSSInstaller','FlywayOSSExecute','FlywayOSSAudit']);
  assert.ok(!tasks.find(t=>t.name==='FlywayOSSAudit').inputs.some(i=>['command','commandOptions','allowClean'].includes(i.name)));
  const cli = tasks.find(t=>t.name==='FlywayOSSExecute');
@@ -28,11 +28,11 @@ test('manifest Node24 and IDs', () => {
    assert.equal(input.defaultValue, '', name);
  }
  for (const task of tasks) {assert.deepEqual(Object.keys(task.execution),['Node24']);assert.equal(task.minimumAgentVersion,'4.265.1');}
- assert.ok(Number(process.versions.node.split('.')[0]) >= 24, 'Node 24 ou superior requerido');
+ assert.ok(Number(process.versions.node.split('.')[0]) >= 24, 'Node 24 or newer required');
  assert.equal(require('../package.json').engines.node, '>=24');
 });
 
-test('GitHub Actions usam somente runtime Node 24 e Actions v7', () => {
+test('GitHub Actions use only Node 24 and Actions v7', () => {
  for (const filename of ['build-vsix.yml', 'publish-marketplace.yml']) {
    const workflow = fs.readFileSync(path.join(root,'.github','workflows',filename),'utf8');
    assert.match(workflow,/actions\/checkout@v7/);
@@ -81,7 +81,7 @@ test('Main branch and Node24 remain the only CI publication source',()=>{
  assert.match(publish,/refs\/heads\/main/);
 });
 
-test('MIT license é arquivo explícito, endereçável e preserva atribuição original',()=>{
+test('MIT license is explicit, addressable, and preserves original attribution',()=>{
  const manifest=require('../vss-extension.json');
  assert.equal(manifest.content.license.path,'LICENSE');
  assert.ok(manifest.files.some(f=>f.path==='LICENSE'&&f.addressable===true));
@@ -96,7 +96,7 @@ test('MIT license é arquivo explícito, endereçável e preserva atribuição o
  assert.match(download,/npm run verify:vsix/);
 });
 
-test('Legado TypeScript e arquivos de build obsoletos foram removidos',()=>{
+test('Legacy TypeScript and obsolete build files are removed',()=>{
  for(const name of ['FlywayOSSInstaller/src','FlywayOSSExecute/src','FlywayOSSInstaller/tsconfig.json','FlywayOSSExecute/tsconfig.json','FlywayOSSInstaller/.env-sample','FlywayOSSExecute/.env-sample','FlywayOSSInstaller/icon.png','FlywayOSSExecute/icon.png','vss-extension-icon.png'])
   assert.equal(fs.existsSync(path.join(root,name)),false,name);
 });

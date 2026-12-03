@@ -21,13 +21,13 @@ async function withInstallLock(targetDir, action, settings = {}) {
       if (!entry) continue;
       if (!entry.isDirectory() || entry.isSymbolicLink()) throw new Error('Invalid Flyway installation lock: ' + lock);
       if (!waiting) {
-        console.log('Aguardando lock de instalação do Flyway: ' + lock);
+        console.log('Waiting for Flyway installation lock: ' + lock);
         waiting = true;
       }
       const remaining = timeoutMs - (performance.now() - start);
       if (remaining <= 0) {
-        throw new Error('Timeout aguardando lock de instalação: ' + lock +
-          '. Verifique owner.json e remova o lock manualmente somente se nenhuma instalação estiver ativa.');
+        throw new Error('Timed out waiting for installation lock: ' + lock +
+          '. Check owner.json and remove the lock manually only if no installation is active.');
       }
       await delay(Math.min(pollMs, remaining));
     }

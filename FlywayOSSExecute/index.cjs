@@ -13,8 +13,8 @@ async function invoke(file,args,options){
     const child = spawn(executable, argv, { stdio: 'inherit', shell: false, ...options });
     child.on('error', reject);
     child.on('close', (code, signal) => signal
-      ? reject(new Error(`Flyway interrompido por sinal ${signal}.`))
-      : code === 0 ? resolve() : reject(new Error(`Flyway retornou código ${code}.`)));
+      ? reject(new Error(`Flyway interrupted by signal ${signal}.`))
+      : code === 0 ? resolve() : reject(new Error(`Flyway exited with code ${code}.`)));
   });
 }
 
@@ -26,25 +26,25 @@ async function run() {
     process.env.BUILD_SOURCESDIRECTORY ||
     process.cwd());
   if (!fs.existsSync(directory) || !fs.statSync(directory).isDirectory()) {
-    throw new Error(`Diretório de scripts inexistente: ${directory}`);
+    throw new Error(`Scripts directory does not exist: ${directory}`);
   }
   const supplied = optionalPathInput('flywayPath');
   const found = supplied || findOnPath('flyway');
   const executable = found ? path.resolve(found) : '';
-  if (!executable || !fs.existsSync(executable)) throw new Error('Flyway não encontrado. Execute a task FlywayOSSInstaller antes de FlywayOSSExecute ou configure flywayPath.');
+  if (!executable || !fs.existsSync(executable)) throw new Error('Flyway not found. Run FlywayOSSInstaller before FlywayOSSExecute or configure flywayPath.');
   const configFile = optionalPathInput('configFile');
   // Never print configuration paths or credentials.
   console.log('Flyway CLI: workingDirectory=' +
-    (explicitDirectory ? 'informado' : 'omitido') +
-    '; configFile=' + (configFile ? 'informado' : 'omitido') + '.');
+    (explicitDirectory ? 'provided' : 'omitted') +
+    '; configFile=' + (configFile ? 'provided' : 'omitted') + '.');
   let configPath = '';
   if (configFile) {
     if (/^\$\([^)]+\)$/.test(configFile)) {
-      throw new Error('configFile recebeu uma variável $(...) não resolvida pelo Azure Pipelines. Confira o nome da saída do DownloadSecureFile@1.');
+      throw new Error('configFile received an unresolved Azure Pipelines variable $(...). Check the DownloadSecureFile@1 output name.');
     }
     configPath = path.resolve(configFile);
     if (!fs.existsSync(configPath) || !fs.statSync(configPath).isFile()) {
-      throw new Error('configFile não é um arquivo acessível (a task recebeu valor não vazio). Utilize $(nomeDaTask.secureFilePath) após DownloadSecureFile@1 ou omita este input.');
+      throw new Error('configFile is not an accessible file (nonempty input). Use $(taskName.secureFilePath) after DownloadSecureFile@1 or omit this input.');
     }
   }
   const args = nativeOptions();
@@ -80,14 +80,14 @@ async function run() {
   }
   if (configPath) {
     env.FLYWAY_CONFIG_FILES = configPath;
-    console.log('Carregando Flyway configFile externo (conteúdo não exibido).');
+    console.log('Loading external Flyway configFile (contents hidden).');
   }
   // Env avoids sensitive connection values appearing in the process command line.
   for (const [input, key] of [['url','FLYWAY_URL'], ['user','FLYWAY_USER'], ['password','FLYWAY_PASSWORD']]) {
     const value = getInput(input);
     if (value) env[key] = value;
   }
-  console.log(`Executando Flyway: ${command}; diretório: ${directory}`);
+  console.log(`Running Flyway: ${command}; directory: ${directory}`);
   const call=invocation(executable,['-v']);
   const probe=spawnSync(call.executable,call.argv,{cwd:directory,encoding:'utf8',timeout:30000,maxBuffer:1024*1024,shell:false,windowsHide:true});
   const actual=probe.status===0?parseFlywayVersion(probe.stdout):'unknown';

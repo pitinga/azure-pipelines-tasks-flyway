@@ -19,11 +19,11 @@ const readOld = (sha, file) => {
 const taskFile = name => (isGit ? 'tasks/' : '') + name + '/task.json';
 const components = v => {
   if (typeof v === 'string') {
-    if (!/^\d+\.\d+\.\d+$/.test(v)) throw Error('Versão inválida: ' + v);
+    if (!/^\d+\.\d+\.\d+$/.test(v)) throw Error('Invalid version: ' + v);
     return v.split('.').map(Number);
   }
   if (!v || !['Major','Minor','Patch'].every(k => Number.isInteger(Number(v[k])) && Number(v[k]) >= 0)) {
-    throw Error('Versão de task inválida');
+    throw Error('Invalid task version');
   }
   return ['Major','Minor','Patch'].map(k => Number(v[k]));
 };
@@ -53,11 +53,11 @@ function incompatible(oldTask,newTask) {
   const removed = [];
   for(const input of oldInputs) {
     const n=next.get(input.name);
-    if(!n) removed.push(input.name+' removido');
-    else if(n.type!==input.type) removed.push(input.name+' mudou de tipo');
-    else if(!input.required && n.required) removed.push(input.name+' tornou-se obrigatório');
+    if(!n) removed.push(input.name+' removed');
+    else if(n.type!==input.type) removed.push(input.name+' changed type');
+    else if(!input.required && n.required) removed.push(input.name+' became required');
     else if(input.options && n.options && Object.keys(input.options).some(k=>!Object.hasOwn(n.options,k)))
-      removed.push(input.name+' perdeu opções');
+      removed.push(input.name+' lost options');
   }
   return removed;
 }
@@ -65,8 +65,8 @@ function incompatible(oldTask,newTask) {
 function ossTransition(name,oldTask,newTask,oldExtension,newExtension,violations) {
   if(project!=='pitinga-database-migration-tasks'||oldExtension!=='1.2.4'||newExtension!=='1.2.5')return false;
   const policy={
-    FlywayInstaller:{from:'1.2.1',to:'1.2.2',violations:['edition removido']},
-    FlywayCLI:{from:'1.2.2',to:'1.2.3',violations:['allowUndo removido','command perdeu opções']}
+    FlywayInstaller:{from:'1.2.1',to:'1.2.2',violations:['edition removed']},
+    FlywayCLI:{from:'1.2.2',to:'1.2.3',violations:['allowUndo removed','command lost options']}
   }[name];
   if(!policy||components(oldTask.version).join('.')!==policy.from||components(newTask.version).join('.')!==policy.to)return false;
   return JSON.stringify([...violations].sort())===JSON.stringify([...policy.violations].sort());
@@ -79,30 +79,30 @@ function selfTest() {
   assert.ok(taskSource((isGit?'tasks/':'')+tasks[0]+'/task.json',tasks[0]));
   assert.ok(!packageSource('README.md'));
   assert.ok(packageSource('LICENSE'));
-  assert.deepEqual(incompatible({inputs:[{name:'a',type:'string',required:false}]},{inputs:[]}),['a removido']);
+  assert.deepEqual(incompatible({inputs:[{name:'a',type:'string',required:false}]},{inputs:[]}),['a removed']);
   const a={version:{Major:1,Minor:2,Patch:1}},b={version:{Major:1,Minor:2,Patch:2}};
-  assert.ok(ossTransition('FlywayInstaller',a,b,'1.2.4','1.2.5',['edition removido']));
-  assert.ok(!ossTransition('FlywayInstaller',a,b,'1.2.4','1.2.5',['edition removido','sha256 removido']));
-  assert.ok(!ossTransition('FlywayInstaller',a,b,'1.2.5','1.2.6',['edition removido']));
-  console.log('OK: governança e exceção OSS específica verificadas');
+  assert.ok(ossTransition('FlywayInstaller',a,b,'1.2.4','1.2.5',['edition removed']));
+  assert.ok(!ossTransition('FlywayInstaller',a,b,'1.2.4','1.2.5',['edition removed','sha256 removed']));
+  assert.ok(!ossTransition('FlywayInstaller',a,b,'1.2.5','1.2.6',['edition removed']));
+  console.log('OK: governance and specific OSS exception verified');
 }
 if (process.argv.includes('--self-test')) {
   selfTest();
 } else {
-  if (pkg.version !== manifest.version) throw Error('package.json.version deve corresponder ao vss-extension.json.version');
+  if (pkg.version !== manifest.version) throw Error('package.json.version must match vss-extension.json.version');
   const before = process.env.VERSION_BASE_SHA || '';
   let base = /^[0-9a-f]{40}$/i.test(before) && !/^0{40}$/.test(before) ? before : '';
   if (!base) {
-    try { base=run('rev-parse','HEAD^'); } catch { console.log('Commit inicial, sem base histórica.'); process.exit(0); }
+    try { base=run('rev-parse','HEAD^'); } catch { console.log('Initial commit, no historical baseline.'); process.exit(0); }
   }
   try { run('cat-file','-e',base+'^{commit}'); }
-  catch { throw Error('Commit de comparação não encontrado: '+base+'. Confira checkout fetch-depth: 0.'); }
+  catch { throw Error('Comparison commit not found: '+base+'. Check checkout fetch-depth: 0.'); }
   const changes = run('diff','--no-renames','--name-only',base,'HEAD').split('\n').filter(Boolean);
   const oldManifestText = readOld(base,'vss-extension.json');
-  if (!oldManifestText) { console.log('Manifesto não existia no commit-base.'); process.exit(0); }
+  if (!oldManifestText) { console.log('Manifest did not exist in baseline commit.'); process.exit(0); }
   const oldManifest=JSON.parse(oldManifestText);
   if (oldManifest.publisher!==manifest.publisher || oldManifest.id!==manifest.id)
-    throw Error('Identidade publicada (publisher/id) foi alterada. Faça revisão manual.');
+    throw Error('Published identity (publisher/id) changed. Review manually.');
   let errorCount=0;
   const fail = message => { console.error('::error::'+message); errorCount++; };
   const currentNames = new Set(tasks);
@@ -113,36 +113,36 @@ if (process.argv.includes('--self-test')) {
   const replacement=project==='pitinga-database-migration-tasks'&&oldManifest.version==='1.2.6'&&manifest.version==='1.3.0'&&
     previousNames.size===2&&Object.keys(oldIds).every(n=>previousNames.has(n)&&JSON.parse(readOld(base,taskFile(n))).id===oldIds[n])&&
     currentNames.size===3&&Object.keys(replacementIds).every(n=>{if(!currentNames.has(n))return false;const t=JSON.parse(fs.readFileSync(path.join(root,taskFile(n))));return t.id===replacementIds[n]&&t.name===n&&components(t.version).join('.')==='0.1.0';});
-  for(const name of previousNames) if(!currentNames.has(name)&&!replacement) fail('Task removida do manifesto sem revisão: '+name);
+  for(const name of previousNames) if(!currentNames.has(name)&&!replacement) fail('Task removed from manifest without review: '+name);
   if(replacement)console.log('Approved one-time 1.3.0 OSS task identity replacement; existing pipelines must migrate to @0.');
   const ids=tasks.map(n=>JSON.parse(fs.readFileSync(path.join(root,taskFile(n)))).id);
   if(new Set(ids).size!==ids.length)fail('Duplicate task GUID');
   for(const name of tasks) {
     const current = JSON.parse(fs.readFileSync(path.join(root,taskFile(name)),'utf8'));
     const oldText = readOld(base,taskFile(name));
-    if (!oldText) continue; // Task nova: atualização de extensão será exigida abaixo.
+    if (!oldText) continue; // New task: extension version update is required below.
     const old=JSON.parse(oldText);
     if (old.id !== current.id || old.name !== current.name)
-      fail(name+': GUID ou nome da task alterado. Preserve a identidade.');
+      fail(name+': Task GUID or name changed. Preserve identity.');
     const bump=compare(current.version,old.version);
     const changed=changes.some(p=>taskSource(p,name));
-    if(bump<0) fail(name+': downgrade de versão interna não permitido.');
-    if(changed && bump<=0) fail(name+': código ou task.json alterado sem incrementar version.Major/Minor/Patch.');
+    if(bump<0) fail(name+': downgrade de versão interna not allowed.');
+    if(changed && bump<=0) fail(name+': Code or task.json changed without incrementing version.Major/Minor/Patch.');
     const violations=incompatible(old,current);
     if(violations.length && components(current.version)[0] <= components(old.version)[0]){
       if(ossTransition(name,old,current,oldManifest.version,manifest.version,violations))
-        console.log(name+': exceção OSS pontual autorizada pelo mantenedor: '+violations.join(', '));
-      else fail(name+': mudança incompatível em inputs exige novo Major (@N): '+violations.join(', '));
+        console.log(name+': One-time OSS exception authorized by maintainer: '+violations.join(', '));
+      else fail(name+': Breaking input change requires a new Major (@N): '+violations.join(', '));
     }
     if(bump>0) console.log(name+': '+components(old.version).join('.')+' => '+components(current.version).join('.'));
   }
   const oldPackageText=readOld(base,'package.json');
-  if(oldPackageText && JSON.parse(oldPackageText).version !== oldManifest.version) fail('Versões divergentes no commit-base.');
+  if(oldPackageText && JSON.parse(oldPackageText).version !== oldManifest.version) fail('Version mismatch in baseline commit.');
   const packageChanged=changes.some(packageSource);
   const extBump=compare(manifest.version,oldManifest.version);
-  if(extBump<0) fail('Downgrade da versão da extensão não permitido.');
+  if(extBump<0) fail('Downgrade da versão da extensão not allowed.');
   if(packageChanged && extBump<=0)
-    fail('Arquivos que integram o VSIX mudaram sem atualizar vss-extension.json.version e package.json.version.');
+    fail('VSIX contents changed without updating vss-extension.json.version and package.json.version.');
   if(errorCount) process.exit(1);
-  console.log('OK: governança de versões; baseline '+base.slice(0,12)+'; '+changes.length+' arquivos alterados; VSIX '+oldManifest.version+' => '+manifest.version);
+  console.log('OK: version governance; baseline '+base.slice(0,12)+'; '+changes.length+' changed files; VSIX '+oldManifest.version+' => '+manifest.version);
 }

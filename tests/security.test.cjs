@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {verifySha256,officialChecksum}=require('../FlywayOSSInstaller/index.cjs');
 test('archive without trusted checksum is rejected before reading',async()=> {
- await assert.rejects(verifySha256('unused',''),/SHA-256 confiável obrigatório/);
+ await assert.rejects(verifySha256('unused',''),/Trusted SHA-256 required/);
 });
 test('missing or malformed official checksum is not treated as verified',async()=>{
  const url='https://github.com/flyway/flyway/releases/download/flyway-13.11.1/example.zip';

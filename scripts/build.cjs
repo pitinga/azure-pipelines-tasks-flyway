@@ -14,5 +14,5 @@ for (const name of ['FlywayOSSInstaller', 'FlywayOSSExecute', 'FlywayOSSAudit'])
     [path.join(root, 'images', 'extension-icon.png'), 'icon.png']
   ]) fs.copyFileSync(from, path.join(output, to));
   if(name==='FlywayOSSInstaller')fs.copyFileSync(path.join(source,'integrity.cjs'),path.join(output,'integrity.cjs'));
-  console.log(`Preparada ${name}/.dist`);
+  console.log(`Prepared ${name}/.dist`);
 }

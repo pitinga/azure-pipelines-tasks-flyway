@@ -5,7 +5,7 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const cli=path.resolve(__dirname,'../FlywayOSSExecute/index.cjs');
 test('CLI clean blocked by default',()=>{
  const r=spawnSync(process.execPath,[cli],{encoding:'utf8',env:{...process.env,INPUT_COMMAND:'clean',INPUT_ALLOWCLEAN:'false'}});
- assert.equal(r.status,1); assert.match(r.stdout+r.stderr,/clean bloqueado/);
+ assert.equal(r.status,1); assert.match(r.stdout+r.stderr,/clean blocked/);
 });
 test('CLI secrets kept out of argv',{skip:process.platform==='win32'},()=>{
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'flyway-test-'));
@@ -47,7 +47,7 @@ test('CLI refuses missing configuration file',()=>{
     ...process.env,INPUT_COMMAND:'validate',INPUT_WORKINGDIRECTORY:tmp,INPUT_FLYWAYPATH:fake,INPUT_CONFIGFILE:path.join(tmp,'missing.conf')
   }});
   assert.equal(r.status,1);
-  assert.match(r.stdout+r.stderr,/configFile não é um arquivo acessível/);
+  assert.match(r.stdout+r.stderr,/configFile is not an accessible file/);
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });
 
@@ -100,8 +100,8 @@ test('CLI accepts blank, whitespace and quoted-empty optional paths without inje
       const proc = spawnSync(process.execPath, [cli], { encoding: 'utf8', env });
       assert.equal(proc.status, 0, proc.stdout + proc.stderr);
       assert.deepEqual(JSON.parse(fs.readFileSync(resultPath, 'utf8')), { args: ['validate'] });
-      assert.match(proc.stdout, /configFile=omitido/);
-      assert.match(proc.stdout, /workingDirectory=omitido/);
+      assert.match(proc.stdout, /configFile=omitted/);
+      assert.match(proc.stdout, /workingDirectory=omitted/);
     }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
@@ -117,7 +117,7 @@ test('CLI detects unresolved configFile macro without exposing the supplied stri
       SYSTEM_DEFAULTWORKINGDIRECTORY: tmp };
     const proc = spawnSync(process.execPath, [cli], { encoding: 'utf8', env });
     assert.equal(proc.status, 1);
-    assert.match(proc.stdout + proc.stderr, /variável .* não resolvida/);
+    assert.match(proc.stdout + proc.stderr, /unresolved Azure Pipelines variable/);
     assert.doesNotMatch(proc.stdout + proc.stderr, /notDefined/);
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
