@@ -35,10 +35,10 @@ test('native fields preserve omission, explicit false/zero, reject duplicate and
  const read=(n,d='')=>({outputType:'json',outOfOrder:'false',connectRetries:'0'}[n]??d);
  assert.deepEqual(r.nativeOptions(read),['-outputType=json','-outOfOrder=false','-connectRetries=0']);
  assert.throws(()=>r.nativeOptions((n,d='')=>({commandOptions:'-outputType=json',outputType:'json'}[n]??d)),/Duplicate/);
- assert.throws(()=>r.validateOptions(['clean']),/comandos adicionais/);
- assert.throws(()=>r.validateOptions(['-environments.prod.password=secret']),/Credenciais/);
- assert.throws(()=>r.commandAllowed('undo'),/não permitido/);
- assert.throws(()=>r.commandAllowed('undo',false,true),/não permitido/);
+ assert.throws(()=>r.validateOptions(['clean']),/additional commands/);
+ assert.throws(()=>r.validateOptions(['-environments.prod.password=secret']),/Credentials/);
+ assert.throws(()=>r.commandAllowed('undo'),/not allowed/);
+ assert.throws(()=>r.commandAllowed('undo',false,true),/not allowed/);
 });
 
 test('official SHA-256 source validates OSS asset digest',async()=>{
@@ -48,7 +48,7 @@ test('official SHA-256 source validates OSS asset digest',async()=>{
  assert.equal(await officialChecksum(version,url,async()=>JSON.stringify({assets:[asset]})),digest);
  await assert.rejects(officialChecksum(version,url,async()=>JSON.stringify({assets:[{...asset,digest:'invalid'}]})),/Invalid official/);
  assert.equal(await officialChecksum(version,url,async()=>JSON.stringify({assets:[{...asset,digest:null}]})),null);
- assert.throws(()=>r.validateOptions(['-outputFile']),/exige/);
+ assert.throws(()=>r.validateOptions(['-outputFile']),/requires/);
 });
 
 test('Flyway banner parses version and aligns absolute path without exposing extra version output',()=>{

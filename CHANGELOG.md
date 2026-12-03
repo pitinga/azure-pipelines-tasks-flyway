@@ -1,5 +1,10 @@
 # Release history
 
+## 1.3.2
+
+- Standardize task labels, help, logs, diagnostics, examples and contributor documentation in US English.
+- Preserve task IDs, input names, defaults, output keys and runtime behavior.
+
 ## 1.3.1
 
 - Adopt the approved navy, teal and white icon for the extension and all three tasks, consistent with the Pitinga Azure Pipelines task family.

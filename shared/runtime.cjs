@@ -17,12 +17,12 @@ function optionalPathInput(name) {
 }
 function requiredInput(name) {
   const value = getInput(name);
-  if (!value || !value.trim()) throw new Error(`O parâmetro '${name}' é obrigatório.`);
+  if (!value || !value.trim()) throw new Error(`Parameter '${name}' is required.`);
   return value.trim();
 }
 function boolInput(name, fallback = false) {
   const value = getInput(name, String(fallback)).trim().toLowerCase();
-  if (!['true', 'false'].includes(value)) throw new Error(`Parâmetro '${name}' deve ser true ou false.`);
+  if (!['true', 'false'].includes(value)) throw new Error(`Parameter '${name}' must be true or false.`);
   return value === 'true';
 }
 function escapeLogging(text) {
@@ -31,24 +31,24 @@ function escapeLogging(text) {
 }
 function taskFail(err) {
   // Do not stringify nested errors, which could contain connection secrets.
-  const message = err instanceof Error ? err.message : 'Falha inesperada na task';
+  const message = err instanceof Error ? err.message : 'Unexpected task failure';
   console.error(`##vso[task.logissue type=error]${escapeLogging(message)}`);
-  console.log('##vso[task.complete result=Failed;]A task falhou');
+  console.log('##vso[task.complete result=Failed;]Task failed');
   process.exitCode = 1;
 }
 function taskSuccess() {
-  console.log('##vso[task.complete result=Succeeded;]Concluído');
+  console.log('##vso[task.complete result=Succeeded;]Completed');
 }
 function versionCheck(value) {
   if (!/^\d+\.\d+\.\d+(?:-[A-Za-z0-9][A-Za-z0-9.-]*)?$/.test(value)) {
-    throw new Error('A versão deve ter o formato 13.11.1 (sem caminhos ou URLs).');
+    throw new Error('Version must use the format 13.11.1 (no paths or URLs).');
   }
   return value;
 }
 function releaseVersion(payload) {
   if (!payload || typeof payload.tag_name !== 'string') throw new Error('Resposta de release do Flyway sem tag_name.');
   const matched = /^flyway-(\d+\.\d+\.\d+)$/.exec(payload.tag_name);
-  if (!matched || payload.prerelease || payload.draft) throw new Error('Release mais recente inválida, beta ou sem versão estável.');
+  if (!matched || payload.prerelease || payload.draft) throw new Error('Latest release is invalid, prerelease or lacks a stable version.');
   return versionCheck(matched[1]);
 }
 function target(platform = process.platform, arch = process.arch) {
@@ -59,7 +59,7 @@ function target(platform = process.platform, arch = process.arch) {
     'darwin:arm64': ['macosx-arm64.tar.gz', '']
   };
   const found = combinations[`${platform}:${arch}`];
-  if (!found) throw new Error(`Plataforma sem distribuição validada: ${platform}/${arch}`);
+  if (!found) throw new Error(`No validated distribution for platform: ${platform}/${arch}`);
   return { archiveSuffix: found[0], executableSuffix: found[1], platform, arch };
 }
 function downloadUrl(version, platform = process.platform, arch = process.arch) {
@@ -91,17 +91,17 @@ function parseOptions(source) {
       token += char;
     }
   }
-  if (quote) throw new Error('Aspas não fechadas em commandOptions.');
+  if (quote) throw new Error('Unclosed quotation marks in commandOptions.');
   if (started) args.push(token);
   return args;
 }
 function validateOptions(options) {
   for (const value of options) {
-    if (!/^--?[A-Za-z?][A-Za-z0-9_.?]*(?:=.*)?$/.test(value)) throw Error('commandOptions aceita somente flags nativas no formato -nome=valor (ou -X/-q); comandos adicionais são proibidos.');
-    if(!value.includes('=')&&!['-X','-q','-h','-?','-v','--help','--version'].includes(value))throw Error('Parâmetro nativo exige -nome=valor.');
+    if (!/^--?[A-Za-z?][A-Za-z0-9_.?]*(?:=.*)?$/.test(value)) throw Error('commandOptions accepts only native flags in -name=value format (or -X/-q); additional commands are prohibited.');
+    if(!value.includes('=')&&!['-X','-q','-h','-?','-v','--help','--version'].includes(value))throw Error('Native parameter requires -name=value.');
     const key=value.replace(/^--?/,'').split('=')[0].toLowerCase();
-    if (/(?:^|\.)(?:password|url|user|username|licensekey|token|secret|clientsecret|accesskey|privatekey|accessToken|secretAccessKey|apiKey|keyPassword|clientPassword|sslPassword)(?:\.|$)/i.test(key)) throw Error('Credenciais devem ser informadas via variáveis de ambiente seguras ou Secure File, não em commandOptions.');
-    if (process.platform === 'win32' && /[&|<>^%!\r\n]/.test(value)) throw Error('Caracteres de shell não permitidos em commandOptions no Windows.');
+    if (/(?:^|\.)(?:password|url|user|username|licensekey|token|secret|clientsecret|accesskey|privatekey|accessToken|secretAccessKey|apiKey|keyPassword|clientPassword|sslPassword)(?:\.|$)/i.test(key)) throw Error('Credentials must be provided through secure environment variables or a Secure File, not commandOptions.');
+    if (process.platform === 'win32' && /[&|<>^%!\r\n]/.test(value)) throw Error('Shell characters are not allowed in commandOptions on Windows.');
   }
   return options;
 }
@@ -127,8 +127,8 @@ function versionBanner(fields){
 function flywayLocation(directory) { return `filesystem:${path.resolve(directory)}`; }
 function commandAllowed(command, allowClean = false) {
   const commands = ['migrate','validate','info','baseline','repair','clean','help','version'];
-  if (!commands.includes(command)) throw new Error(`Comando Flyway não permitido: ${command}`);
-  if (command === 'clean' && !allowClean) throw new Error('Comando clean bloqueado. Configure allowClean=true somente com aprovação de ambiente.');
+  if (!commands.includes(command)) throw new Error(`Flyway command not allowed: ${command}`);
+  if (command === 'clean' && !allowClean) throw new Error('Command clean blocked. Set allowClean=true only with environment approval.');
   return command;
 }
 function findOnPath(name, envPath = process.env.PATH || '', platform = process.platform) {

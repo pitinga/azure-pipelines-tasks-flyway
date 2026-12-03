@@ -1,8 +1,8 @@
-# Exemplo fictício. Não versione um arquivo com senha real.
+# Fictional example. Never commit a file containing a real password.
 [flyway]
 locations = ["filesystem:database/sql"]
 
 [environments.default]
-url = "jdbc:postgresql://pg-qas.exemplo.local:5432/minha_base"
-user = "usuario_deploy"
-password = "SENHA_REAL_SOMENTE_NO_SECURE_FILE"
+url = "jdbc:postgresql://pg-qas.example.local:5432/my_database"
+user = "deploy_user"
+password = "REPLACE_ONLY_IN_SECURE_FILE"

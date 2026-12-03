@@ -1,4 +1,4 @@
-# Crie e autorize Variable Group Flyway-QAS com DbJdbcUrl, DbUser e DbPassword (secret).
+# Create and authorize the Flyway-QAS variable group with DbJdbcUrl, DbUser and secret DbPassword.
 trigger: none
 pool:
   vmImage: ubuntu-latest
@@ -12,7 +12,7 @@ steps:
 - task: FlywayOSSExecute@0
   inputs:
     command: 'validate'
-    # workingDirectory omitido: Flyway usa sua configuração padrão; adicione se quiser apontar explicitamente para pasta SQL
+    # workingDirectory omitted; preserve configured migration locations.
     url: '$(DbJdbcUrl)'
     user: '$(DbUser)'
     password: '$(DbPassword)'

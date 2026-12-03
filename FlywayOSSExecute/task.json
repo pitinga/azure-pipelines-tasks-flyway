@@ -14,18 +14,18 @@
   "id": "b79afc95-c7cc-4845-9e94-0612aa55df7b",
   "name": "FlywayOSSExecute",
   "friendlyName": "Flyway OSS - Execute",
-  "description": "Executa comandos de migração Flyway OSS.",
+  "description": "Run Flyway OSS migration commands.",
   "version": {
     "Major": 0,
     "Minor": 1,
-    "Patch": 1
+    "Patch": 2
   },
   "instanceNameFormat": "Flyway OSS $(command)",
   "inputs": [
     {
       "name": "command",
       "type": "pickList",
-      "label": "Comando Flyway",
+      "label": "Flyway command",
       "defaultValue": "validate",
       "required": true,
       "options": {
@@ -38,66 +38,66 @@
         "help": "help",
         "version": "version"
       },
-      "helpMarkDown": "validate: confere migrações; info: histórico; migrate: aplica alterações; baseline: estado inicial; repair: metadados do histórico; clean: APAGA objetos e exige allowClean=true."
+      "helpMarkDown": "validate: check migrations; info: history; migrate: apply changes; baseline: establish initial history; repair: repair history metadata; clean: deletes objects and requires allowClean=true; help/version: show CLI information."
     },
     {
       "name": "workingDirectory",
       "type": "string",
-      "label": "Diretório das migrations (opcional)",
+      "label": "Migration directory (optional)",
       "required": false,
-      "helpMarkDown": "Deixe vazio para executar no diretório padrão do pipeline e permitir que Flyway use as locations de flyway.conf/flyway.toml ou os defaults. Se preenchido, executa na pasta indicada e mantém o comportamento anterior: FLYWAY_LOCATIONS=filesystem:<pasta>, sobrepondo locations do arquivo.",
+      "helpMarkDown": "Leave empty to use the default pipeline directory and preserve native migration locations from flyway.conf, flyway.toml or defaults. When supplied, run in that directory and set FLYWAY_LOCATIONS=filesystem:<directory>, overriding file locations.",
       "defaultValue": ""
     },
     {
       "name": "configFile",
       "type": "string",
-      "label": "Arquivo de configuração do Flyway (opcional)",
+      "label": "Flyway configuration file (optional)",
       "required": false,
-      "helpMarkDown": "Deixe vazio para Flyway localizar flyway.conf/flyway.toml na pasta padrão do pipeline ou outros diretórios de descoberta. Se usar DownloadSecureFile@1, informe $(flywaySecure.secureFilePath), pois o arquivo é baixado fora do diretório padrão.",
+      "helpMarkDown": "Leave empty for native discovery of flyway.conf or flyway.toml in the default pipeline directory or other supported locations. When using DownloadSecureFile@1, provide $(flywaySecure.secureFilePath) because the file is downloaded elsewhere.",
       "defaultValue": ""
     },
     {
       "name": "url",
       "type": "string",
-      "label": "JDBC URL (opcional com configFile)",
+      "label": "JDBC URL (optional with configFile)",
       "required": false,
-      "helpMarkDown": "Exemplo SQL Server: jdbc:sqlserver://host:1433;databaseName=MinhaBase;encrypt=true;trustServerCertificate=false. Ou PostgreSQL: jdbc:postgresql://host:5432/banco. Se usar Secure File deixe vazio."
+      "helpMarkDown": "Example SQL Server: jdbc:sqlserver://host:1433;databaseName=MyDatabase;encrypt=true;trustServerCertificate=false. PostgreSQL: jdbc:postgresql://host:5432/database. Leave empty when configured in a Secure File."
     },
     {
       "name": "user",
       "type": "string",
-      "label": "Usuário do banco (opcional)",
+      "label": "Database user (optional)",
       "required": false,
-      "helpMarkDown": "Usuário de migração do banco. Opcional quando presente no Secure File. Se informado, sobrepõe o arquivo."
+      "helpMarkDown": "Database migration user. Optional when present in a Secure File. When supplied, overrides file configuration."
     },
     {
       "name": "password",
       "type": "string",
-      "label": "Senha do banco (opcional)",
+      "label": "Database password (optional)",
       "required": false,
-      "helpMarkDown": "Informe variável secreta do Azure DevOps, como $(DbPassword), nunca texto em claro. Alternativa: senha dentro de Secure File configurado em configFile. Enviado via FLYWAY_PASSWORD, não como argumento."
+      "helpMarkDown": "Use an Azure DevOps secret variable, such as $(DbPassword), never plaintext. Alternatively use a password in the Secure File referenced by configFile. Passed via FLYWAY_PASSWORD, not a command-line argument."
     },
     {
       "name": "commandOptions",
       "type": "multiLine",
-      "label": "Opções adicionais do Flyway",
+      "label": "Additional Flyway options",
       "required": false,
-      "helpMarkDown": "Exemplos: -outOfOrder=true ou -baselineOnMigrate=false. Use aspas para espaços; não informe senhas, usuário, URL, tokens ou licenças aqui."
+      "helpMarkDown": "Examples: -outOfOrder=true or -baselineOnMigrate=false. Quote spaces; never supply passwords, users, URLs, tokens or licenses here."
     },
     {
       "name": "allowClean",
       "type": "boolean",
-      "label": "Permitir comando destrutivo clean",
+      "label": "Allow destructive clean command",
       "defaultValue": false,
       "required": false,
-      "helpMarkDown": "Desabilitado por padrão. Só libera clean na task quando true; não substitui proteções internas do Flyway nem aprovações de PRD."
+      "helpMarkDown": "Disabled by default. Permits clean at task level only when true; does not override native Flyway protections or production approvals."
     },
     {
       "name": "flywayPath",
       "type": "string",
-      "label": "Executável Flyway opcional",
+      "label": "Optional Flyway executable",
       "required": false,
-      "helpMarkDown": "Caminho absoluto do flyway ou flyway.cmd. Em geral deixe vazio após FlywayOSSInstaller@0.",
+      "helpMarkDown": "Absolute path to flyway or flyway.cmd. Normally leave empty after FlywayOSSInstaller@0.",
       "defaultValue": ""
     },
     {
@@ -354,7 +354,7 @@
       "label": "Allow replacing existing output file",
       "defaultValue": "false",
       "required": false,
-      "helpMarkDown": "Permite substituir somente arquivo regular independente; nunca o executável ou arquivo de configuração."
+      "helpMarkDown": "Allows replacing only an independent regular file, never the executable or configuration file."
     }
   ]
 }

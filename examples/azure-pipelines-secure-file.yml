@@ -1,4 +1,4 @@
-# O arquivo flyway-qas.conf deve estar na Library / Secure files e autorizado.
+# Upload and authorize flyway-qas.conf under Library / Secure files.
 trigger: none
 pool:
   vmImage: ubuntu-latest
@@ -6,15 +6,15 @@ steps:
 - checkout: self
 - task: DownloadSecureFile@1
   name: flywaySecure
-  displayName: 'Baixar config de banco (Secure File)'
+  displayName: 'Download database configuration (Secure File)'
   inputs:
     secureFile: 'flyway-qas.conf'
 - task: FlywayOSSInstaller@0
   inputs:
-    flywayVersion: '13.11.1' # prefira fixar em QAS/PRD
+    flywayVersion: '13.11.1' # Pin a tested version for QAS and production.
 - task: FlywayOSSExecute@0
   inputs:
     command: 'validate'
-    # workingDirectory omitido: configure flyway.locations no Secure File
+    # workingDirectory omitted; configure flyway.locations in the Secure File.
     configFile: '$(flywaySecure.secureFilePath)'
-# Após validate, uma etapa FlywayOSSExecute@0 com command: migrate pode ser habilitada com aprovações.
+# After validation, enable migrate only in authorized deployments with approvals.

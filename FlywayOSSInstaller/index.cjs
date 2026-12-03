@@ -17,27 +17,27 @@ async function resolveVersion(inputVersion) {
     const req = https.get(url, {timeout: 15000,
       headers: {'User-Agent':'azure-pipelines-flyway-installer','Accept':'application/vnd.github+json',...(process.env.GITHUB_TOKEN?{Authorization:'Bearer '+process.env.GITHUB_TOKEN}:{})}
     }, resolve);
-    req.once('timeout', () => req.destroy(new Error('Timeout ao consultar o latest Flyway.')));
+    req.once('timeout', () => req.destroy(new Error('Timed out resolving the latest Flyway release.')));
     req.once('error', reject);
   });
   if (response.statusCode !== 200) {
     response.resume();
-    throw new Error(`Falha ao consultar latest do Flyway (HTTP ${response.statusCode}). Fixe uma versão ou libere api.github.com no proxy.`);
+    throw new Error(`Failed to resolve the latest Flyway release (HTTP ${response.statusCode}). Pin a version or allow api.github.com through the proxy.`);
   }
   let json = '';
   for await (const chunk of response) {
     json += chunk.toString('utf8');
-    if (json.length > 131072) throw new Error('Resposta de release excessivamente grande.');
+    if (json.length > 131072) throw new Error('Release response exceeds the size limit.');
   }
   const version = releaseVersion(JSON.parse(json));
-  console.log(`Versão estável latest do Flyway: ${version}`);
+  console.log(`Latest stable Flyway version: ${version}`);
   return version;
 }
 async function exec(file, args, options = {}) {
   await new Promise((resolve, reject) => {
     const child = spawn(file, args, { stdio: 'inherit', shell: false, ...options });
     child.once('error', reject);
-    child.once('close', (code) => code === 0 ? resolve() : reject(new Error(`Falha ao executar ${path.basename(file)} (exit ${code}).`)));
+    child.once('close', (code) => code === 0 ? resolve() : reject(new Error(`Failed to run ${path.basename(file)} (exit ${code}).`)));
   });
 }
 async function verifyInstalledFlyway(binary, expected) {
@@ -45,7 +45,7 @@ async function verifyInstalledFlyway(binary, expected) {
   const directory = path.resolve(process.env.SYSTEM_DEFAULTWORKINGDIRECTORY ||
     process.env.BUILD_SOURCESDIRECTORY || process.cwd());
   if (!fs.existsSync(directory) || !fs.statSync(directory).isDirectory()) {
-    throw new Error('Diretório padrão do pipeline não encontrado para verificar flyway -v.');
+    throw new Error('Default pipeline directory not found for flyway -v verification.');
   }
   let executable = binary;
   let args = ['-v'];
@@ -57,7 +57,7 @@ async function verifyInstalledFlyway(binary, expected) {
     args = ['-NoProfile','-NonInteractive','-EncodedCommand',
       Buffer.from(script,'utf16le').toString('base64')];
   }
-  console.log(`Testando instalação a partir de ${directory}: flyway -v`);
+  console.log(`Verifying installation from ${directory}: flyway -v`);
   const result=spawnSync(executable,args,{cwd:directory,encoding:'utf8',timeout:120000,maxBuffer:1024*1024,shell:false,windowsHide:true,stdio:['ignore','pipe','pipe']});
   if(result.stderr)process.stderr.write(result.stderr);
   if(result.error)throw result.error;
@@ -72,7 +72,7 @@ function authorized(url){
  return u;
 }
 async function request(url, redirects=0){
- if(redirects>6)throw Error('Limite de redirecionamentos excedido.');
+ if(redirects>6)throw Error('Redirect limit exceeded.');
  const u=authorized(url),headers={'User-Agent':'azure-pipelines-flyway-installer','Accept':'application/vnd.github+json'};
  if(u.hostname==='api.github.com'&&process.env.GITHUB_TOKEN)headers.Authorization='Bearer '+process.env.GITHUB_TOKEN;
  const response=await new Promise((resolve,reject)=>{
@@ -109,12 +109,12 @@ async function download(url, destination) {
   await pipeline(response,limiter,fs.createWriteStream(destination,{flags:'wx'}));
 }
 async function verifySha256(filename, expected) {
-  if (!expected) throw new Error('SHA-256 confiável obrigatório. Informe sha256 quando o fornecedor não disponibilizar um checksum oficial.');
-  if (!/^[a-fA-F0-9]{64}$/.test(expected)) throw new Error('sha256 deve conter exatamente 64 dígitos hexadecimais.');
+  if (!expected) throw new Error('Trusted SHA-256 required. Supply sha256 when an official checksum is unavailable.');
+  if (!/^[a-fA-F0-9]{64}$/.test(expected)) throw new Error('sha256 must contain exactly 64 hexadecimal digits.');
   const hash = crypto.createHash('sha256');
   for await (const chunk of fs.createReadStream(filename)) hash.update(chunk);
   const actual = hash.digest('hex');
-  if (actual.toLowerCase() !== expected.toLowerCase()) throw new Error('SHA-256 do pacote Flyway não confere!');
+  if (actual.toLowerCase() !== expected.toLowerCase()) throw new Error('Flyway archive SHA-256 mismatch.');
 }
 async function extract(filename, destination, root) {
   if(!/^flyway-\d+\.\d+\.\d+(?:-[A-Za-z0-9][A-Za-z0-9.-]*)?$/.test(root))throw Error('Invalid Flyway archive root');
@@ -148,7 +148,7 @@ async function extract(filename, destination, root) {
 async function run() {
   const version = await resolveVersion(getInput('flywayVersion', 'latest').trim() || 'latest');
   const wantedHash = getInput('sha256').trim();
-  if (wantedHash && !/^[a-f0-9]{64}$/i.test(wantedHash)) throw new Error('sha256 deve ter 64 caracteres hexadecimais.');
+  if (wantedHash && !/^[a-f0-9]{64}$/i.test(wantedHash)) throw new Error('sha256 must contain 64 hexadecimal characters.');
   const url=downloadUrl(version);
   const { executableSuffix } = target();
   const toolsDir = path.resolve(process.env.AGENT_TOOLSDIRECTORY || path.join(os.homedir(), '.flyway-agent-tools'));
