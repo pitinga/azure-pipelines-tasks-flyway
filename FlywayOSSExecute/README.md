@@ -19,7 +19,7 @@ Use `command: 'validate'` for validation (the manifest default); omit configFile
 
 ## All inputs
 
-The table lists all 41 inputs from [task.json](task.json). Required inputs with a default can be omitted in Azure Pipelines. `''` means an empty input (including optional inputs with no explicit manifest default). For native Flyway options, empty means the task does not supply a CLI override; the selected Flyway version and configuration/environment determine the effective value. Boolean-like native options declared as strings can use quoted `'true'` or `'false'`. Native defaults and availability are version-dependent; see the [official Flyway configuration reference](https://documentation.red-gate.com/flyway/reference/configuration).
+The table lists all 41 inputs from [task.json](task.json). Required inputs with a default can be omitted in Azure Pipelines. `''` means an empty input (including optional inputs with no explicit manifest default). For native Flyway options, empty means the task does not supply a CLI override; the selected Flyway version and configuration/environment determine the effective value. Boolean-like native options declared as strings can use quoted `'true'` or `'false'`. Native defaults and availability are version-dependent; see the [Flyway OSS project](https://github.com/flyway/flyway) and the selected CLI version's help.
 
 | Input | Type | Required | Task default | Description |
 | --- | --- | --- | --- | --- |
@@ -65,4 +65,4 @@ The table lists all 41 inputs from [task.json](task.json). Required inputs with 
 | `loggers` | `string` | No | `''` | Native logger selection. |
 | `overwrite` | `boolean` | No | `false` | Allow replacing an existing independent regular output file only; symbolic/hard links and the selected executable/configuration are protected. |
 
-[Main README](../README.md) · [User guide (Portuguese)](../docs/USO-DA-EXTENSAO.md)
+[Main README and complete user guide](../README.md)

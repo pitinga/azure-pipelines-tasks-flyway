@@ -20,7 +20,7 @@ For reproducible deployments, pin a verified version, e.g. `flywayVersion: '13.1
 
 ## All inputs
 
-The table lists all 2 inputs from [task.json](task.json). Required inputs with a default can be omitted in Azure Pipelines. `''` means an empty input (including optional inputs with no explicit manifest default). For native Flyway options, empty means the task does not supply a CLI override; the selected Flyway version and configuration/environment determine the effective value. Boolean-like native options declared as strings can use quoted `'true'` or `'false'`. Native defaults and availability are version-dependent; see the [official Flyway configuration reference](https://documentation.red-gate.com/flyway/reference/configuration).
+The table lists all 2 inputs from [task.json](task.json). Required inputs with a default can be omitted in Azure Pipelines. `''` means an empty input (including optional inputs with no explicit manifest default). For native Flyway options, empty means the task does not supply a CLI override; the selected Flyway version and configuration/environment determine the effective value. Boolean-like native options declared as strings can use quoted `'true'` or `'false'`. Native defaults and availability are version-dependent; see the [Flyway OSS project](https://github.com/flyway/flyway) and the selected CLI version's help.
 
 | Input | Type | Required | Task default | Description |
 | --- | --- | --- | --- | --- |
@@ -31,4 +31,4 @@ The table lists all 2 inputs from [task.json](task.json). Required inputs with a
 
 `FLYWAY_VERSION` contains the resolved version; the executable directory is prepended to PATH for subsequent tasks in the same job.
 
-[Main README](../README.md) · [User guide (Portuguese)](../docs/USO-DA-EXTENSAO.md)
+[Main README and complete user guide](../README.md)
