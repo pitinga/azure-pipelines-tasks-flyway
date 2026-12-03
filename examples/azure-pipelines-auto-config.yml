@@ -1,17 +1,17 @@
-# Exemplo: flyway.conf/flyway.toml no diretório padrão do pipeline.
-# Configuração sem senhas no Git. No arquivo: flyway.locations=filesystem:database/sql
+# Example: flyway.conf or flyway.toml in the default pipeline directory.
+# Keep passwords out of Git. Configuration: flyway.locations=filesystem:database/sql
 trigger: none
 pool:
   vmImage: ubuntu-latest
 steps:
 - checkout: self
 - task: FlywayOSSInstaller@0
-  displayName: 'Instalar Flyway e executar flyway -v'
+  displayName: 'Install Flyway and verify flyway -v'
   inputs:
     flywayVersion: '13.11.1'
 - task: FlywayOSSExecute@0
-  displayName: 'Validar usando flyway.conf ou flyway.toml automático'
+  displayName: 'Validate using automatic Flyway configuration discovery'
   inputs:
     command: 'validate'
-    password: '$(DbPassword)' # Configure DbPassword como secret no pipeline
-    # workingDirectory e configFile omitidos intencionalmente
+    password: '$(DbPassword)' # Mark DbPassword as a secret pipeline variable.
+    # workingDirectory and configFile intentionally omitted.
