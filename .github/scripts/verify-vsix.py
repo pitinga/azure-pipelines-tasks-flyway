@@ -29,6 +29,7 @@ with zipfile.ZipFile(packages[0]) as z:
         assert task['minimumAgentVersion']=='4.265.1'
         for filename in ['index.cjs','runtime.cjs','icon.png']:
             assert name+'/'+filename in names
+        assert z.read(name+'/icon.png')==icon, 'Task icon differs from extension icon: '+name
     assert 'FlywayOSSInstaller/integrity.cjs' in names
     assert {c['properties']['name'] for c in m['contributions']}=={'FlywayOSSInstaller','FlywayOSSExecute','FlywayOSSAudit'}
     assert len({json.loads(z.read(n+'/task.json'))['id'] for n in ['FlywayOSSInstaller','FlywayOSSExecute','FlywayOSSAudit']})==3
