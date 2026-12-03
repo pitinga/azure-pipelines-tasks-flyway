@@ -126,7 +126,7 @@ if (process.argv.includes('--self-test')) {
       fail(name+': Task GUID or name changed. Preserve identity.');
     const bump=compare(current.version,old.version);
     const changed=changes.some(p=>taskSource(p,name));
-    if(bump<0) fail(name+': downgrade de versão interna not allowed.');
+    if(bump<0) fail(name+': Internal version downgrade is not allowed.');
     if(changed && bump<=0) fail(name+': Code or task.json changed without incrementing version.Major/Minor/Patch.');
     const violations=incompatible(old,current);
     if(violations.length && components(current.version)[0] <= components(old.version)[0]){
@@ -140,7 +140,7 @@ if (process.argv.includes('--self-test')) {
   if(oldPackageText && JSON.parse(oldPackageText).version !== oldManifest.version) fail('Version mismatch in baseline commit.');
   const packageChanged=changes.some(packageSource);
   const extBump=compare(manifest.version,oldManifest.version);
-  if(extBump<0) fail('Downgrade da versão da extensão not allowed.');
+  if(extBump<0) fail('Extension version downgrade is not allowed.');
   if(packageChanged && extBump<=0)
     fail('VSIX contents changed without updating vss-extension.json.version and package.json.version.');
   if(errorCount) process.exit(1);

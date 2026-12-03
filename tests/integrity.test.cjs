@@ -23,7 +23,7 @@ test('lock releases after error; timeout never steals a lock',async t=>{
  const root=await fixture(t),target=path.join(root,'version');
  await assert.rejects(withInstallLock(target,async()=>{throw Error('failure')}),/failure/);
  await fs.mkdir(target+'.install-lock');
- await assert.rejects(withInstallLock(target,()=>assert.fail(),{timeoutMs:50,pollMs:10}),/Timeout/);
+ await assert.rejects(withInstallLock(target,()=>assert.fail(),{timeoutMs:50,pollMs:10}),/Timed out/);
  assert.ok((await fs.stat(target+'.install-lock')).isDirectory());
 });
 
