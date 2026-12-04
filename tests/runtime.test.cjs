@@ -29,6 +29,7 @@ test('latest parses stable Flyway release tag', () => {
   assert.equal(r.releaseVersion({tag_name:'flyway-13.11.1',prerelease:false,draft:false}), '13.11.1');
   assert.throws(() => r.releaseVersion({tag_name:'flyway-13.11.1-rc1',prerelease:true}));
   assert.throws(() => r.releaseVersion({tag_name:'invalid'}));
+  assert.throws(() => r.releaseVersion({}), /Flyway release response is missing tag_name\./);
 });
 
 test('native fields preserve omission, explicit false/zero, reject duplicate and credential options',()=>{

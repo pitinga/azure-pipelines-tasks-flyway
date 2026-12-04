@@ -24,11 +24,8 @@ test('task input documentation exactly matches manifest names, types, required f
  assert.ok(main.includes("configFile: '$(Build.SourcesDirectory)/flyway.conf'"));
 });
 
-test('main README contains the consolidated user guide and legacy link is a redirect',()=>{
+test('main README contains the consolidated user guide',()=>{
  const main=fs.readFileSync(path.join(root,'README.md'),'utf8').replace(/\r\n/g,'\n');
- const legacy=fs.readFileSync(path.join(root,'docs/USO-DA-EXTENSAO.md'),'utf8');
  for(const heading of ['Requirements and execution flow','Install Flyway OSS','Configuration examples','Task input reference','Supported commands','Migration audit','JDBC connection examples','Troubleshooting','Security and limitations','Upgrade to 1.3.0'])assert.ok(main.includes('## '+heading+'\n'),heading);
  for(const snippet of ['DownloadSecureFile@1','$(flywaySecure.secureFilePath)','flyway.toml','PublishPipelineArtifact@1','FLYWAY_LOCATIONS','jdbc:sqlserver:','jdbc:postgresql:','jdbc:mysql:'])assert.ok(main.includes(snippet),snippet);
- assert.match(legacy,/\]\(\.\.\/README\.md\)/);
- assert.ok(legacy.length<600,'legacy guide must not duplicate the main README');
 });

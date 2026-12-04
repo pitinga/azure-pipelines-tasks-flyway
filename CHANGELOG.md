@@ -1,5 +1,11 @@
 # Release history
 
+## 1.3.4
+
+- Complete English runtime diagnostics and strengthen language regression checks.
+- Remove the obsolete duplicate guide; the main README remains the complete user guide.
+- Preserve task GUIDs, input names, defaults and Major @0.
+
 ## 1.3.3
 
 - Add the publisher extension catalog and links to independent companion tools. Documentation-only extension update; task versions and behavior are unchanged.

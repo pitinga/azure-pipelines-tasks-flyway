@@ -46,7 +46,7 @@ function versionCheck(value) {
   return value;
 }
 function releaseVersion(payload) {
-  if (!payload || typeof payload.tag_name !== 'string') throw new Error('Resposta de release do Flyway sem tag_name.');
+  if (!payload || typeof payload.tag_name !== 'string') throw new Error('Flyway release response is missing tag_name.');
   const matched = /^flyway-(\d+\.\d+\.\d+)$/.exec(payload.tag_name);
   if (!matched || payload.prerelease || payload.draft) throw new Error('Latest release is invalid, prerelease or lacks a stable version.');
   return versionCheck(matched[1]);

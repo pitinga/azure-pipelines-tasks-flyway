@@ -8,13 +8,13 @@ test('manifest Node24 and IDs', () => {
  assert.equal(manifest.publisher,'pitinga');
  assert.equal(manifest.public,true);
  assert.equal(manifest.id,'pitinga-database-migration-tasks');
- assert.equal(manifest.version,'1.3.3');
- assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSInstaller').version,{Major:0,Minor:1,Patch:2});
- assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSExecute').version,{Major:0,Minor:1,Patch:2});
+ assert.equal(manifest.version,'1.3.4');
+ assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSInstaller').version,{Major:0,Minor:1,Patch:3});
+ assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSExecute').version,{Major:0,Minor:1,Patch:3});
  assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSInstaller').inputs.map(x=>x.name),['flywayVersion','sha256']);
  assert.ok(!Object.hasOwn(tasks.find(t=>t.name==='FlywayOSSExecute').inputs.find(x=>x.name==='command').options,'undo'));
  assert.equal(new Set(tasks.map(x=>x.id)).size,3);
- assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSAudit').version,{Major:0,Minor:1,Patch:2});
+ assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSAudit').version,{Major:0,Minor:1,Patch:3});
  assert.deepEqual(manifest.contributions.map(c=>c.properties.name),['FlywayOSSInstaller','FlywayOSSExecute','FlywayOSSAudit']);
  assert.ok(!tasks.find(t=>t.name==='FlywayOSSAudit').inputs.some(i=>['command','commandOptions','allowClean'].includes(i.name)));
  const cli = tasks.find(t=>t.name==='FlywayOSSExecute');
@@ -107,7 +107,7 @@ test('OSS-only distribution and listing contract',()=>{
  assert.ok(!installer.inputs.some(i=>i.name==='edition'));
  assert.ok(!cli.inputs.some(i=>i.name==='allowUndo'));
  const forbidden=new RegExp(['red','gate'].join('[- ]?'),'i');
- for(const name of ['vss-extension.json','overview.md','README.md','FlywayOSSInstaller/task.json','FlywayOSSInstaller/index.cjs','FlywayOSSExecute/task.json','FlywayOSSExecute/index.cjs','shared/runtime.cjs','.github/workflows/build-vsix.yml','docs/USO-DA-EXTENSAO.md','FlywayOSSInstaller/README.md','FlywayOSSExecute/README.md','examples/azure-pipelines-secure-file.yml']){
+ for(const name of ['vss-extension.json','overview.md','README.md','FlywayOSSInstaller/task.json','FlywayOSSInstaller/index.cjs','FlywayOSSExecute/task.json','FlywayOSSExecute/index.cjs','shared/runtime.cjs','.github/workflows/build-vsix.yml','FlywayOSSInstaller/README.md','FlywayOSSExecute/README.md','examples/azure-pipelines-secure-file.yml']){
   assert.doesNotMatch(fs.readFileSync(path.join(root,name),'utf8'),forbidden,name);
  }
 });
