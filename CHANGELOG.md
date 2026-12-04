@@ -1,5 +1,9 @@
 # Release history
 
+## 1.3.3
+
+- Add the publisher extension catalog and links to independent companion tools. Documentation-only extension update; task versions and behavior are unchanged.
+
 ## 1.3.2
 
 - Standardize task labels, help, logs, diagnostics, examples and contributor documentation in US English.
