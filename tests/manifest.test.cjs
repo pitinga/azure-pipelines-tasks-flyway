@@ -8,7 +8,7 @@ test('manifest Node24 and IDs', () => {
  assert.equal(manifest.publisher,'pitinga');
  assert.equal(manifest.public,true);
  assert.equal(manifest.id,'pitinga-database-migration-tasks');
- assert.equal(manifest.version,'1.3.2');
+ assert.equal(manifest.version,'1.3.3');
  assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSInstaller').version,{Major:0,Minor:1,Patch:2});
  assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSExecute').version,{Major:0,Minor:1,Patch:2});
  assert.deepEqual(tasks.find(t=>t.name==='FlywayOSSInstaller').inputs.map(x=>x.name),['flywayVersion','sha256']);
