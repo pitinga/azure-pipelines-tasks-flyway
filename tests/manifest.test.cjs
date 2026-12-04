@@ -61,7 +61,7 @@ test('Flyway CI artifact is consumed by independent GitHub Release',()=>{
  const script=fs.readFileSync(path.join(root,'.github/scripts/github-release.sh'),'utf8');
  assert.match(build,/steps.ext-version.outputs.version/);
  assert.match(wf,/workflow_run:/);
- assert.match(wf,/Build Flyway extension VSIX/);
+ assert.match(wf,/workflows: \[Validate and Package\]/);
  assert.match(script,/flyway-tasks-v\$version-vsix/);
  assert.match(script,/gh run download/);
  assert.match(script,/gh release create/);
