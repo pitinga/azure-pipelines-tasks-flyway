@@ -65,6 +65,10 @@ jobs:
                   if repo=="pitinga/azure-pipelines-tasks-flyway" and name=="fix/marketplace-gallery-flags" and sha=="680d2c58ebac452d1a037738f5d81a5f2352ecc1" and pr["number"]==7 and not pr.get("merged_at"):
                       reason="reviewed obsolete PR #7, superseded by PR #8"
                       break
+                  # Superseded by the scheduled macOS restoration on 2026-12-11.
+                  if repo=="pitinga/azure-pipelines-tasks-flyway" and name=="ci/restore-required-macos-20261203" and sha=="6feff019f35ff4f1797bb38431d300c13b7adb81" and pr["number"]==16 and not pr.get("merged_at"):
+                      reason="reviewed obsolete macOS restoration PR #16"
+                      break
               if reason is None:
                   print("KEEP unresolved:",name)
                   continue
