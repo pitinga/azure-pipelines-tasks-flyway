@@ -1,4 +1,4 @@
-name: Build Flyway extension VSIX
+name: Validate and Package
 
 on:
   push:
