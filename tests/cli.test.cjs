@@ -167,3 +167,18 @@ test('Execute filters native stdout and stderr and preserves a failing exit stat
   assert.match(r.stdout,/# #vso\[task.setvariable/);
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });
+
+test('native relay matches the whole-string sanitizer at every byte split',async()=>{
+ const {safeLogText,relayNativeOutput}=require('../shared/runtime.cjs');
+ const {Readable,Writable}=require('node:stream');
+ for(const text of ['#','##','###','####','a##vso[task.setvariable variable=x;]changed\n##[error]x','\u2603###\r#\n','hash#end#']){
+  const bytes=Buffer.from(text),safe=safeLogText(text,true),expected=safe.endsWith('\n')?safe:safe+'\n';
+  for(let split=0;split<=bytes.length;split++){
+   let output='';
+   const sink=new Writable({write(chunk,encoding,done){output+=chunk.toString();done();}});
+   await relayNativeOutput(Readable.from([bytes.subarray(0,split),bytes.subarray(split)]),sink);
+   assert.equal(output,expected,'split '+split);
+   assert.doesNotMatch(output,/##(?:vso\[|\[)/i);
+  }
+ }
+});

@@ -8,7 +8,7 @@ const {Transform}=require('node:stream');
 const {withInstallLock,sha256,writeMarker,validCache,validateTar}=require('./integrity.cjs');
 const { pipeline } = require('node:stream/promises');
 const { spawn, spawnSync } = require('node:child_process');
-const { getInput, requiredInput, taskFail, taskSuccess, versionCheck, releaseVersion, target, downloadUrl, parseFlywayVersion, versionBanner, escapeLogging } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
+const { getInput, requiredInput, taskFail, taskSuccess, versionCheck, releaseVersion, target, downloadUrl, parseFlywayVersion, versionBanner, escapeLogging, safeLogText, relayNativeOutput } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
 
 async function resolveVersion(inputVersion) {
   if (inputVersion !== 'latest') return versionCheck(inputVersion);
@@ -34,11 +34,17 @@ async function resolveVersion(inputVersion) {
   return version;
 }
 async function exec(file, args, options = {}) {
-  await new Promise((resolve, reject) => {
-    const child = spawn(file, args, { stdio: 'inherit', shell: false, ...options });
-    child.once('error', reject);
-    child.once('close', (code) => code === 0 ? resolve() : reject(new Error(`Failed to run ${path.basename(file)} (exit ${code}).`)));
+  const child = spawn(file, args, { ...options, stdio: ['inherit','pipe','pipe'], shell: false });
+  const exit = new Promise((resolve,reject)=>{
+    child.once('error',reject);
+    child.once('close',(code,signal)=>code===0?resolve():reject(new Error('Flyway extraction command failed (exit '+code+', signal '+(signal||'none')+').')));
   });
+  try {
+    await Promise.all([exit,relayNativeOutput(child.stdout,process.stdout),relayNativeOutput(child.stderr,process.stderr)]);
+  } catch(error) {
+    child.kill();
+    throw error;
+  }
 }
 async function verifyInstalledFlyway(binary, expected) {
   // The version check runs with the pipeline's default working directory.
@@ -57,9 +63,9 @@ async function verifyInstalledFlyway(binary, expected) {
     args = ['-NoProfile','-NonInteractive','-EncodedCommand',
       Buffer.from(script,'utf16le').toString('base64')];
   }
-  console.log(`Verifying installation from ${directory}: flyway -v`);
+  console.log(safeLogText(`Verifying installation from ${directory}: flyway -v`));
   const result=spawnSync(executable,args,{cwd:directory,encoding:'utf8',timeout:120000,maxBuffer:1024*1024,shell:false,windowsHide:true,stdio:['ignore','pipe','pipe']});
-  if(result.stderr)process.stderr.write(result.stderr);
+  if(result.stderr){const text=safeLogText(result.stderr,true);process.stderr.write(text.endsWith('\n')?text:text+'\n');}
   if(result.error)throw result.error;
   if(result.status!==0)throw Error('Flyway version check failed (exit '+result.status+').');
   const actual=parseFlywayVersion(result.stdout);

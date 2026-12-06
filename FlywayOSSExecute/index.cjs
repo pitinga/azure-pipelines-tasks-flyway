@@ -3,35 +3,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { spawn,spawnSync } = require('node:child_process');
-const { StringDecoder } = require('node:string_decoder');
 const { getInput, optionalPathInput, requiredInput, boolInput, taskFail, taskSuccess, parseOptions,
-  validateOptions, invocation, flywayLocation, commandAllowed, findOnPath, nativeOptions, parseFlywayVersion, versionBanner } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
+  validateOptions, invocation, flywayLocation, commandAllowed, findOnPath, nativeOptions, parseFlywayVersion, versionBanner, safeLogText, relayNativeOutput } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
 
-// Azure's command parser also recognizes markers embedded within a log line.
-// Preserve ordinary diagnostics while neutralizing command delimiters and controls.
-function safeLogText(value, multiline = false) {
-  const controls = multiline ? /[\x00-\x08\x0b-\x1f\x7f]/g : /[\x00-\x1f\x7f]/g;
-  return String(value).replace(/#(?=#)/g, '# ')
-    .replace(controls, c => JSON.stringify(c).slice(1, -1));
-}
-async function relayNativeOutput(source, destination) {
-  const decoder = new StringDecoder('utf8');
-  let pending = '', endedWithNewline = true;
-  const write = async (text) => {
-    if (!text) return;
-    endedWithNewline = text.endsWith('\n');
-    await new Promise((resolve, reject) => destination.write(text, error => error ? reject(error) : resolve()));
-  };
-  for await (const chunk of source) {
-    const text = pending + decoder.write(chunk);
-    // Retain the last hash so markers split across chunks are neutralized.
-    const safe = safeLogText(text, true);
-    pending = text.endsWith('#') ? '#' : '';
-    await write(pending ? safe.slice(0, -1) : safe);
-  }
-  await write(safeLogText(pending + decoder.end(), true));
-  if (!endedWithNewline) await write('\n');
-}
 async function invoke(file,args,options){
   const {executable,argv}=invocation(file,args);
   const child = spawn(executable, argv, { ...options, stdio: ['inherit','pipe','pipe'], shell: false });
@@ -142,5 +116,5 @@ async function run() {
     }
   }
 }
-if (require.main === module) run().then(taskSuccess).catch(error => taskFail(new Error(safeLogText(error instanceof Error ? error.message : 'Unexpected task failure'))));
+if (require.main === module) run().then(taskSuccess).catch(taskFail);
 module.exports = { run, invoke, safeLogText, relayNativeOutput };
