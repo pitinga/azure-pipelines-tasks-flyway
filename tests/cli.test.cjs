@@ -142,13 +142,13 @@ test('native output neutralizes Azure command markers even across UTF-8 chunks',
  const {safeLogText,relayNativeOutput}=require('../FlywayOSSExecute/index.cjs');
  const {Readable,Writable}=require('node:stream');
  const marker='##vso[task.setvariable variable=unexpected;]changed';
- const text='ordinary café\n'+marker+'\r##[error]message\n###vso[other]last#';
+ const text='ordinary snowman \u2603\n'+marker+'\r##[error]message\n###vso[other]last#';
  const bytes=Buffer.from(text);
  let output='';
  const sink=new Writable({write(chunk,encoding,done){output+=chunk.toString();done();}});
  await relayNativeOutput(Readable.from([...bytes].map(b=>Buffer.from([b]))),sink);
  assert.doesNotMatch(output,/##(?:vso\[|\[)/i);
- assert.match(output,/ordinary café\n/);
+ assert.match(output,/ordinary snowman \u2603\n/);
  assert.match(output,/# #vso\[task.setvariable/);
  assert.match(output,/last#\n$/);
  assert.doesNotMatch(safeLogText('path\n'+marker),/[\r\n]|##vso\[/);
