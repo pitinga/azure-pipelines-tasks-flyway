@@ -1,5 +1,11 @@
 # Release history
 
+## 1.3.5
+
+- Neutralize Azure Pipelines command markers in Execute diagnostics and native output, without changing native report files.
+- Reject operational validation errors independently of the Audit migration policy.
+- Preserve task IDs, Major @0, and Node 24.
+
 ## 1.3.4
 
 - Complete English runtime diagnostics and strengthen language regression checks.

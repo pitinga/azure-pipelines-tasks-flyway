@@ -28,3 +28,15 @@ test('reports are isolated, sanitized and never overwrite previous results',t=>{
  const s=summarize(info,valid,{failOnInvalid:true,failOnPending:false});
  const a=writeReports(s,parent),b=writeReports(s,parent);assert.notEqual(a,b);assert.deepEqual(JSON.parse(fs.readFileSync(path.join(a,'audit.json'),'utf8')),s);assert.doesNotMatch(fs.readFileSync(path.join(b,'audit.md'),'utf8'),/secret/);
 });
+
+test('audit distinguishes native validation findings from operational errors',()=>{
+ const data={operation:'validate',validationSuccessful:false,invalidMigrations:[{errorDetails:{errorCode:'CHECKSUM_MISMATCH'}}],errorDetails:{errorCode:'VALIDATE_ERROR'}};
+ const call=(value,status)=>()=>({status,stdout:JSON.stringify(value),stderr:''});
+ const parse=(value,status)=>executeJson('flyway',[],'validate',{},call(value,status));
+ assert.deepEqual(parse(data,1),data);
+ assert.deepEqual(parse(data,0),data);
+ assert.equal(summarize(info,parse(data,1),{failOnInvalid:false,failOnPending:false}).passed,true);
+ for(const [value,status] of [[{...data,error:'connection failed'},1],[{...data,errorDetails:{errorCode:'SCHEMA_DOES_NOT_EXIST'}},1],[{...data,errorDetails:null},1],[data,2],[{...valid,error:'failure'},0]]){
+  assert.throws(()=>parse(value,status),/operational error|exit status/);
+ }
+});

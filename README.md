@@ -238,7 +238,7 @@ Execute supports native JSON output and outputFile. When outputFile is passed th
 
 ## Migration audit
 
-Audit runs only info and validate, with native JSON. It counts applied, pending (including outdated repeatables), failed, other and unknown migration states. Validation explicitly permits pending migrations; the separate pending gate enforces whether pending migrations are acceptable. Failed or unknown states and operational errors always fail the task.
+Audit runs only info and validate, with native JSON. It counts applied, pending (including outdated repeatables), failed, other and unknown migration states. Validation explicitly permits pending migrations; the separate pending gate enforces whether pending migrations are acceptable. Failed or unknown states and operational errors always fail the task. Execute neutralizes Azure logging-command delimiters and control characters in console diagnostics; native report files remain unchanged.
 
 | Input | Task default | Behavior |
 | --- | --- | --- |

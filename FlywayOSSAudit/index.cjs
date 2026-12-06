@@ -19,8 +19,14 @@ function executeJson(file,args,command,options,launch=spawnSync){
   if(result.status!==0||!Array.isArray(data.migrations)||data.error||data.errorDetails)throw Error('Flyway info failed (exit '+result.status+').');
  }else{
   if(typeof data.validationSuccessful!=='boolean'||!Array.isArray(data.invalidMigrations))throw Error('Invalid Flyway validate JSON (exit '+result.status+').');
+  if(data.error)throw Error('Flyway validate returned an operational error.');
   if(data.validationSuccessful&&(result.status!==0||data.invalidMigrations.length||data.errorDetails))throw Error('Inconsistent Flyway validation result.');
-  if(!data.validationSuccessful&&!data.invalidMigrations.length)throw Error('Flyway validate failed without migration-level findings (exit '+result.status+').');
+  if(!data.validationSuccessful){
+   if(!data.invalidMigrations.length)throw Error('Flyway validate failed without migration-level findings (exit '+result.status+').');
+   // VALIDATE_ERROR denotes migration findings; other root errors are operational.
+   if(data.errorDetails!=null&&data.errorDetails.errorCode!=='VALIDATE_ERROR')throw Error('Flyway validate returned an operational error.');
+   if(result.status!==0&&(result.status!==1||data.errorDetails?.errorCode!=='VALIDATE_ERROR'))throw Error('Unexpected Flyway validate exit status '+result.status+'.');
+  }
  }
  return data;
 }
