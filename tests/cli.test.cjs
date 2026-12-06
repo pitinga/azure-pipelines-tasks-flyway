@@ -137,3 +137,48 @@ test('report no-clobber, explicit overwrite and protected input files',{skip:pro
   fs.unlinkSync(link);fs.linkSync(config,link);assert.equal(run(link,true).status,1);
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });
+
+test('native output neutralizes Azure command markers even across UTF-8 chunks',async()=>{
+ const {safeLogText,relayNativeOutput}=require('../FlywayOSSExecute/index.cjs');
+ const {Readable,Writable}=require('node:stream');
+ const marker='##vso[task.setvariable variable=unexpected;]changed';
+ const text='ordinary snowman \u2603\n'+marker+'\r##[error]message\n###vso[other]last#';
+ const bytes=Buffer.from(text);
+ let output='';
+ const sink=new Writable({write(chunk,encoding,done){output+=chunk.toString();done();}});
+ await relayNativeOutput(Readable.from([...bytes].map(b=>Buffer.from([b]))),sink);
+ assert.doesNotMatch(output,/##(?:vso\[|\[)/i);
+ assert.match(output,/ordinary snowman \u2603\n/);
+ assert.match(output,/# #vso\[task.setvariable/);
+ assert.match(output,/last#\n$/);
+ assert.doesNotMatch(safeLogText('path\n'+marker),/[\r\n]|##vso\[/);
+});
+test('Execute filters native stdout and stderr and preserves a failing exit status',{skip:process.platform==='win32'},()=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'flyway-log-'));
+ try{
+  const dir=path.join(tmp,'db\n##vso[task.setvariable variable=unexpected;]path');
+  fs.mkdirSync(dir);
+  const fake=path.join(tmp,'flyway');
+  fs.writeFileSync(fake,'#!/usr/bin/env node\nif(process.argv.includes("-v")){console.log("Flyway 13.11.1");}else{console.log("##vso[task.setvariable variable=unexpected;]native");console.error("##[error]native");process.exitCode=7;}\n',{mode:0o755});
+  const r=spawnSync(process.execPath,[cli],{encoding:'utf8',env:{...process.env,INPUT_COMMAND:'info',INPUT_WORKINGDIRECTORY:dir,INPUT_FLYWAYPATH:fake}});
+  assert.equal(r.status,1);
+  assert.doesNotMatch(r.stdout+r.stderr,/##vso\[task.setvariable|##\[error\]native/);
+  assert.match(r.stdout+r.stderr,/Flyway exited with code 7/);
+  assert.match(r.stdout,/# #vso\[task.setvariable/);
+ }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+});
+
+test('native relay matches the whole-string sanitizer at every byte split',async()=>{
+ const {safeLogText,relayNativeOutput}=require('../shared/runtime.cjs');
+ const {Readable,Writable}=require('node:stream');
+ for(const text of ['#','##','###','####','a##vso[task.setvariable variable=x;]changed\n##[error]x','\u2603###\r#\n','hash#end#']){
+  const bytes=Buffer.from(text),safe=safeLogText(text,true),expected=safe.endsWith('\n')?safe:safe+'\n';
+  for(let split=0;split<=bytes.length;split++){
+   let output='';
+   const sink=new Writable({write(chunk,encoding,done){output+=chunk.toString();done();}});
+   await relayNativeOutput(Readable.from([bytes.subarray(0,split),bytes.subarray(split)]),sink);
+   assert.equal(output,expected,'split '+split);
+   assert.doesNotMatch(output,/##(?:vso\[|\[)/i);
+  }
+ }
+});

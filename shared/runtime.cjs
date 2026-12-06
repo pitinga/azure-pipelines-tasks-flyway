@@ -1,5 +1,6 @@
 'use strict';
 const path = require('node:path');
+const { StringDecoder } = require('node:string_decoder');
 
 function getInput(name, fallback = '') {
   const key = `INPUT_${name.replace(/[^A-Za-z0-9]/g, '_').toUpperCase()}`;
@@ -25,6 +26,37 @@ function boolInput(name, fallback = false) {
   if (!['true', 'false'].includes(value)) throw new Error(`Parameter '${name}' must be true or false.`);
   return value === 'true';
 }
+// Azure's command parser also recognizes markers embedded within a log line.
+// Preserve ordinary diagnostics while neutralizing command delimiters and controls.
+function safeLogText(value, multiline = false) {
+  const controls = multiline ? /[\x00-\x08\x0b-\x1f\x7f]/g : /[\x00-\x1f\x7f]/g;
+  return String(value).replace(/#(?=#)/g, '# ')
+    .replace(controls, c => JSON.stringify(c).slice(1, -1));
+}
+// Keep the previous decoded character across chunks. Never reconstruct a pair
+// of adjacent hashes, even when the UTF-8 decoder returns an empty chunk.
+async function relayNativeOutput(source, destination) {
+  const decoder = new StringDecoder('utf8');
+  let previousHash = false, endedWithNewline = true;
+  const write = async (text) => {
+    if (!text) return;
+    endedWithNewline = text.endsWith('\n');
+    await new Promise((resolve, reject) => destination.write(text, error => error ? reject(error) : resolve()));
+  };
+  const relay = async raw => {
+    if (!raw) return;
+    const prefix = previousHash && raw.startsWith('#') ? ' ' : '';
+    previousHash = raw.endsWith('#');
+    await write(prefix + safeLogText(raw, true));
+  };
+  for await (const chunk of source) await relay(decoder.write(chunk));
+  await relay(decoder.end());
+  if (!endedWithNewline) await write('\n');
+}
+
+// Functional command data (paths and output values) must round-trip exactly.
+// The task owns the first command marker and CR/LF are escaped. Human-facing
+// diagnostic text is separately neutralized by safeLogText.
 function escapeLogging(text) {
   return String(text).replace(/%/g, '%AZP25').replace(/\r/g, '%0D')
     .replace(/\n/g, '%0A').replace(/\]/g, '%5D').replace(/;/g, '%3B');
@@ -32,7 +64,7 @@ function escapeLogging(text) {
 function taskFail(err) {
   // Do not stringify nested errors, which could contain connection secrets.
   const message = err instanceof Error ? err.message : 'Unexpected task failure';
-  console.error(`##vso[task.logissue type=error]${escapeLogging(message)}`);
+  console.error(`##vso[task.logissue type=error]${escapeLogging(safeLogText(message))}`);
   console.log('##vso[task.complete result=Failed;]Task failed');
   process.exitCode = 1;
 }
@@ -121,7 +153,7 @@ function parseFlywayVersion(stdout){
 }
 function versionBanner(fields){
  const divider='='.repeat(78);
- const safe=value=>String(value).replace(/[\x00-\x1f\x7f]/g,c=>JSON.stringify(c).slice(1,-1));
+ const safe=value=>safeLogText(value);
  return [divider,...fields.map(([label,value])=>label.padEnd(21)+' : '+safe(value)),divider].join('\n');
 }
 function flywayLocation(directory) { return `filesystem:${path.resolve(directory)}`; }
@@ -155,6 +187,6 @@ function invocation(file,args) {
   return {executable,argv};
 }
 
-module.exports = { invocation, getInput, optionalPathInput, requiredInput, boolInput, escapeLogging, taskFail, taskSuccess,
+module.exports = { safeLogText, relayNativeOutput, invocation, getInput, optionalPathInput, requiredInput, boolInput, escapeLogging, taskFail, taskSuccess,
   versionCheck, releaseVersion, target, downloadUrl, parseOptions, validateOptions, flywayLocation,
   commandAllowed, findOnPath, nativeOptions, nativeFields, parseFlywayVersion, versionBanner };

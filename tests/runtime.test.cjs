@@ -63,3 +63,15 @@ test('Flyway banner parses version and aligns absolute path without exposing ext
  assert.equal(require('../FlywayOSSInstaller/task.json').author,'Abner Pitinga');
  assert.equal(require('../FlywayOSSExecute/task.json').author,'Abner Pitinga');
 });
+
+test('shared diagnostics neutralize logging markers but functional path values round-trip',()=>{
+ const {spawnSync}=require('node:child_process'),path=require('node:path');
+ const input='path##vso[task.setvariable variable=x;]changed\r\n##[error]line\u0000';
+ const run=spawnSync(process.execPath,['-e','require('+JSON.stringify(path.resolve(__dirname,'../shared/runtime.cjs'))+').taskFail(new Error(process.argv[1]))',input.replace('\u0000','\u0001')],{encoding:'utf8'});
+ assert.equal(run.status,1);
+ assert.equal((run.stderr.match(/##vso\[/g)||[]).length,1);
+ assert.doesNotMatch(run.stderr,/##\[error\]|##vso\[task.setvariable/);
+ assert.doesNotMatch(r.versionBanner([['Flyway Path',input]]),/##vso\[|##\[error\]/);
+ const value='path##folder;100%';
+ assert.equal(r.escapeLogging(value),'path##folder%3B100%AZP25');
+});

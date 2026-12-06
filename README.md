@@ -238,7 +238,7 @@ Execute supports native JSON output and outputFile. When outputFile is passed th
 
 ## Migration audit
 
-Audit runs only info and validate, with native JSON. It counts applied, pending (including outdated repeatables), failed, other and unknown migration states. Validation explicitly permits pending migrations; the separate pending gate enforces whether pending migrations are acceptable. Failed or unknown states and operational errors always fail the task.
+Audit runs only info and validate, with native JSON. It counts applied, pending (including outdated repeatables), failed, other and unknown migration states. Validation explicitly permits pending migrations; the separate pending gate enforces whether pending migrations are acceptable. Failed or unknown states and operational errors always fail the task. Execute neutralizes Azure logging-command delimiters and control characters in console diagnostics; native report files remain unchanged.
 
 | Input | Task default | Behavior |
 | --- | --- | --- |
@@ -379,3 +379,5 @@ Other independent tools for Azure Pipelines:
 Each extension can be installed and used independently.
 
 [Complete extension catalog](https://github.com/pitinga/azure-pipelines-tasks-vulnerability-reports/blob/main/docs/EXTENSIONS.md) · [View all Marketplace extensions](https://marketplace.visualstudio.com/publishers/pitinga) · [GitHub projects](https://github.com/pitinga)
+
+All three tasks neutralize untrusted logging markers in human-facing diagnostics, including extraction output and version banners. Functional Azure command payloads such as the actual report and executable paths retain their original values through the documented Azure command escaping; those values are never rewritten as diagnostic text.

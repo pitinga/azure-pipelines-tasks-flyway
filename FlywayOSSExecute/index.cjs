@@ -3,19 +3,26 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { spawn,spawnSync } = require('node:child_process');
-const {randomUUID}=require('node:crypto');
 const { getInput, optionalPathInput, requiredInput, boolInput, taskFail, taskSuccess, parseOptions,
-  validateOptions, invocation, flywayLocation, commandAllowed, findOnPath, nativeOptions, parseFlywayVersion, versionBanner } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
+  validateOptions, invocation, flywayLocation, commandAllowed, findOnPath, nativeOptions, parseFlywayVersion, versionBanner, safeLogText, relayNativeOutput } = require(require('node:fs').existsSync(require('node:path').join(__dirname, 'runtime.cjs')) ? './runtime.cjs' : '../shared/runtime.cjs');
 
 async function invoke(file,args,options){
   const {executable,argv}=invocation(file,args);
-  return new Promise((resolve, reject) => {
-    const child = spawn(executable, argv, { stdio: 'inherit', shell: false, ...options });
-    child.on('error', reject);
-    child.on('close', (code, signal) => signal
-      ? reject(new Error(`Flyway interrupted by signal ${signal}.`))
-      : code === 0 ? resolve() : reject(new Error(`Flyway exited with code ${code}.`)));
+  const child = spawn(executable, argv, { ...options, stdio: ['inherit','pipe','pipe'], shell: false });
+  const exit = new Promise((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', (code, signal) => resolve({code,signal}));
   });
+  let result;
+  try {
+    [result] = await Promise.all([exit, relayNativeOutput(child.stdout, process.stdout),
+      relayNativeOutput(child.stderr, process.stderr)]);
+  } catch (error) {
+    child.kill();
+    throw error;
+  }
+  if (result.signal) throw new Error('Flyway interrupted by signal ' + result.signal + '.');
+  if (result.code !== 0) throw new Error('Flyway exited with code ' + result.code + '.');
 }
 
 async function run() {
@@ -87,11 +94,11 @@ async function run() {
     const value = getInput(input);
     if (value) env[key] = value;
   }
-  console.log(`Running Flyway: ${command}; directory: ${directory}`);
+  console.log(safeLogText(`Running Flyway: ${command}; directory: ${directory}`));
   const call=invocation(executable,['-v']);
   const probe=spawnSync(call.executable,call.argv,{cwd:directory,encoding:'utf8',timeout:30000,maxBuffer:1024*1024,shell:false,windowsHide:true});
   const actual=probe.status===0?parseFlywayVersion(probe.stdout):'unknown';
-  console.log(versionBanner([['Flyway Version',actual],['Flyway Path',executable],['Node.js Version',process.versions.node],['Azure Pipelines Agent',process.env.AGENT_VERSION||'unknown']]));
+  console.log(safeLogText(versionBanner([['Flyway Version',actual],['Flyway Path',executable],['Node.js Version',process.versions.node],['Azure Pipelines Agent',process.env.AGENT_VERSION||'unknown']]), true));
   try {
     const operation=command==='help'?'-?':command==='version'?'-v':command;
     await invoke(executable, [...args,operation], { cwd: directory, env });
@@ -103,11 +110,11 @@ async function run() {
           if(!stat.isFile()||stat.nlink!==1)throw Error('Invalid Flyway report staging file');
           validateReport();
           if(overwrite)fs.renameSync(stage,report);else fs.linkSync(stage,report);
-          console.log('Report saved: '+report);
-        }else console.warn('Report not created: '+report);
+          console.log('Report saved: '+safeLogText(report));
+        }else console.warn('Report not created: '+safeLogText(report));
       }finally{fs.rmSync(stageDir,{recursive:true,force:true});}
     }
   }
 }
 if (require.main === module) run().then(taskSuccess).catch(taskFail);
-module.exports = { run, invoke };
+module.exports = { run, invoke, safeLogText, relayNativeOutput };
